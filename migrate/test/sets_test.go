@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/standards-lab/sqlate"
+	"github.com/standards-lab/sqlate/internal/migratetest"
 	"github.com/standards-lab/sqlate/migrate"
 	"github.com/standards-lab/sqlate/sqltest"
 )
@@ -27,7 +28,7 @@ var (
 			{Version: 1, Name: "app_one", Up: "CREATE TABLE app_one ()", Down: "DROP TABLE app_one", Transactional: true},
 		},
 	}
-	two = migrate.Set{Name: "two", Table: "two_schema_version", Migrations: set}
+	two = migrate.Set{Name: "two", Table: "two_schema_version", Migrations: migratetest.Migrations}
 
 	libApplied = [][]driver.Value{{int64(1), "lib_one", false}}
 	appApplied = [][]driver.Value{{int64(1), "app_one", false}}
@@ -43,7 +44,7 @@ var migrationTexts = []string{
 func newSets(t *testing.T, sets []migrate.Set, responses ...sqltest.Response) (*migrate.Migrator, *sqltest.Recorder) {
 	t.Helper()
 	pool, rec := sqltest.Open(t, responses...)
-	m, err := migrate.New(sqlate.Wrap(pool, lockingDialect{}), sets, migrate.Options{})
+	m, err := migrate.New(sqlate.Wrap(pool, migratetest.LockingDialect{}), sets, migrate.Options{})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -61,7 +62,7 @@ func script(parts ...[]sqltest.Response) []sqltest.Response {
 func one(r ...sqltest.Response) []sqltest.Response { return r }
 
 func checked(applied ...[]driver.Value) []sqltest.Response {
-	return []sqltest.Response{created, history(applied...)}
+	return []sqltest.Response{migratetest.Created, migratetest.History(applied...)}
 }
 
 func assertPrefixes(t *testing.T, got, want []string) {
@@ -107,7 +108,7 @@ func assertNoMigrationText(t *testing.T, rec *sqltest.Recorder) {
 
 func TestNewValidation(t *testing.T) {
 	pool, _ := sqltest.Open(t)
-	db := sqlate.Wrap(pool, lockingDialect{})
+	db := sqlate.Wrap(pool, migratetest.LockingDialect{})
 	cases := []struct {
 		name string
 		sets []migrate.Set
@@ -142,7 +143,7 @@ func TestNewValidation(t *testing.T) {
 }
 
 func TestUpOrder(t *testing.T) {
-	responses := script(one(locked), checked(), checked(), one(step, step, step, step), one(unlocked))
+	responses := script(one(migratetest.Locked), checked(), checked(), one(step, step, step, step), one(migratetest.Unlocked))
 	m, rec := newSets(t, []migrate.Set{library, app}, responses...)
 	if err := m.Up(context.Background()); err != nil {
 		t.Fatalf("Up: %v", err)
@@ -166,15 +167,15 @@ func TestUpOrder(t *testing.T) {
 }
 
 func TestLockName(t *testing.T) {
-	responses := script(one(locked), checked(), checked(), one(step, step, step, step), one(unlocked))
+	responses := script(one(migratetest.Locked), checked(), checked(), one(step, step, step, step), one(migratetest.Unlocked))
 	m, rec := newSets(t, []migrate.Set{app, library}, responses...)
 	if err := m.Up(context.Background()); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
 	assertOneLock(t, rec, "migrate.lib_schema_version")
 
-	pool, rec := sqltest.Open(t, script(one(locked), checked(), one(step, step), one(unlocked))...)
-	m, err := migrate.New(sqlate.Wrap(pool, lockingDialect{}), []migrate.Set{library}, migrate.Options{LockName: "acme.schema"})
+	pool, rec := sqltest.Open(t, script(one(migratetest.Locked), checked(), one(step, step), one(migratetest.Unlocked))...)
+	m, err := migrate.New(sqlate.Wrap(pool, migratetest.LockingDialect{}), []migrate.Set{library}, migrate.Options{LockName: "acme.schema"})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -216,7 +217,7 @@ func TestNoLocker(t *testing.T) {
 }
 
 func TestDown_RevertsTheTopSetOnly(t *testing.T) {
-	responses := script(one(locked), checked(libApplied...), checked(appApplied...), one(step, step), one(unlocked))
+	responses := script(one(migratetest.Locked), checked(libApplied...), checked(appApplied...), one(step, step), one(migratetest.Unlocked))
 	m, rec := newSets(t, []migrate.Set{library, app}, responses...)
 	if err := m.Down(context.Background(), 1); err != nil {
 		t.Fatalf("Down: %v", err)
@@ -233,7 +234,7 @@ func TestDown_RevertsTheTopSetOnly(t *testing.T) {
 }
 
 func TestDown_RefusesALayerBelowAnAppliedOne(t *testing.T) {
-	responses := script(one(locked), checked(libApplied...), checked(appApplied...), one(unlocked))
+	responses := script(one(migratetest.Locked), checked(libApplied...), checked(appApplied...), one(migratetest.Unlocked))
 	m, rec := newSets(t, []migrate.Set{library, app}, responses...)
 	lib, ok := m.Layer("lib")
 	if !ok {
@@ -253,7 +254,7 @@ func TestDown_RefusesALayerBelowAnAppliedOne(t *testing.T) {
 }
 
 func TestSteps_RefusesALayerAboveAPendingOne(t *testing.T) {
-	responses := script(one(locked), checked(), checked(), one(unlocked))
+	responses := script(one(migratetest.Locked), checked(), checked(), one(migratetest.Unlocked))
 	m, rec := newSets(t, []migrate.Set{library, app}, responses...)
 	top, ok := m.Layer("app")
 	if !ok {
@@ -274,8 +275,8 @@ func TestSteps_RefusesALayerAboveAPendingOne(t *testing.T) {
 
 func TestResetOrder(t *testing.T) {
 	responses := script(
-		one(locked), checked(libApplied...), checked(appApplied...),
-		one(step, step, step), one(step, step, step), one(unlocked),
+		one(migratetest.Locked), checked(libApplied...), checked(appApplied...),
+		one(step, step, step), one(step, step, step), one(migratetest.Unlocked),
 	)
 	m, rec := newSets(t, []migrate.Set{library, app}, responses...)
 	if err := m.Reset(context.Background()); err != nil {
@@ -296,8 +297,8 @@ func TestResetOrder(t *testing.T) {
 
 func TestUpStopsAtFailure(t *testing.T) {
 	responses := script(
-		one(locked), checked(), checked(),
-		one(sqltest.Response{Err: errDriver}), one(unlocked),
+		one(migratetest.Locked), checked(), checked(),
+		one(sqltest.Response{Err: migratetest.ErrDriver}), one(migratetest.Unlocked),
 	)
 	m, rec := newSets(t, []migrate.Set{library, app}, responses...)
 	err := m.Up(context.Background())
@@ -305,7 +306,7 @@ func TestUpStopsAtFailure(t *testing.T) {
 	if !ok || se.Set != "lib" {
 		t.Fatalf("Up = %v, want a SetError naming set lib", err)
 	}
-	if !errors.Is(err, errDriver) {
+	if !errors.Is(err, migratetest.ErrDriver) {
 		t.Errorf("Up = %v, want it to wrap the engine error", err)
 	}
 	if texts := rec.SQL(sqltest.OpExec); slices.Contains(texts, "CREATE TABLE app_one ()") {
@@ -332,7 +333,7 @@ func TestDirtyRefusal(t *testing.T) {
 		{"Steps back", func(m *migrate.Migrator, ctx context.Context) error { return m.Steps(ctx, -1) }},
 	} {
 		t.Run(op.name, func(t *testing.T) {
-			responses := script(one(locked), checked(), checked(dirty...), one(unlocked))
+			responses := script(one(migratetest.Locked), checked(), checked(dirty...), one(migratetest.Unlocked))
 			m, rec := newSets(t, []migrate.Set{library, app}, responses...)
 			err := op.run(m, context.Background())
 			if !errors.Is(err, migrate.ErrDirty) {
@@ -360,7 +361,7 @@ func TestDirtyRefusal(t *testing.T) {
 }
 
 func TestUnknownHistoryRefusal(t *testing.T) {
-	responses := script(one(locked), checked([]driver.Value{int64(1), "someone_elses", false}), one(unlocked))
+	responses := script(one(migratetest.Locked), checked([]driver.Value{int64(1), "someone_elses", false}), one(migratetest.Unlocked))
 	m, rec := newSets(t, []migrate.Set{library}, responses...)
 	err := m.Up(context.Background())
 	se, ok := errors.AsType[*migrate.SetError](err)
@@ -377,7 +378,7 @@ func TestStatus(t *testing.T) {
 	ctx := context.Background()
 
 	m, rec := newSets(t, []migrate.Set{library, app},
-		exists(true), history(libApplied...), exists(false))
+		exists(true), migratetest.History(libApplied...), exists(false))
 	got, err := m.Status(ctx)
 	if err != nil {
 		t.Fatalf("Status: %v", err)
@@ -401,7 +402,7 @@ func TestStatus(t *testing.T) {
 		t.Errorf("%d scripted responses unconsumed", rec.Pending())
 	}
 
-	m, _ = newSets(t, []migrate.Set{two}, exists(true), history([]driver.Value{int64(1), "a", false}))
+	m, _ = newSets(t, []migrate.Set{two}, exists(true), migratetest.History([]driver.Value{int64(1), "a", false}))
 	got, err = m.Status(ctx)
 	if err != nil {
 		t.Fatalf("partial Status: %v", err)
@@ -410,13 +411,13 @@ func TestStatus(t *testing.T) {
 		t.Errorf("partial status = %+v, want version 1 of 2 with 2 pending", s)
 	}
 
-	m, _ = newSets(t, []migrate.Set{library}, exists(true), history([]driver.Value{int64(1), "lib_one", true}))
+	m, _ = newSets(t, []migrate.Set{library}, exists(true), migratetest.History([]driver.Value{int64(1), "lib_one", true}))
 	got, err = m.Status(ctx)
 	if err != nil || len(got) != 1 || !got[0].Dirty || got[0].Version != 1 {
 		t.Errorf("dirty Status = %+v, %v; want version 1 dirty", got, err)
 	}
 
-	m, _ = newSets(t, []migrate.Set{library}, exists(true), history([]driver.Value{int64(1), "other", false}))
+	m, _ = newSets(t, []migrate.Set{library}, exists(true), migratetest.History([]driver.Value{int64(1), "other", false}))
 	_, err = m.Status(ctx)
 	se, ok := errors.AsType[*migrate.SetError](err)
 	if !errors.Is(err, migrate.ErrUnknownVersion) || !ok || se.Set != "lib" {
@@ -426,7 +427,7 @@ func TestStatus(t *testing.T) {
 
 func TestForce(t *testing.T) {
 	ctx := context.Background()
-	m, rec := newSets(t, []migrate.Set{app, library}, script(one(locked), one(created, step), one(unlocked))...)
+	m, rec := newSets(t, []migrate.Set{app, library}, script(one(migratetest.Locked), one(migratetest.Created, step), one(migratetest.Unlocked))...)
 	top, ok := m.Layer("app")
 	if !ok {
 		t.Fatal(`Layer("app") not found`)
@@ -446,7 +447,7 @@ func TestForce(t *testing.T) {
 		t.Error(`Layer("nope") reported a set the migrator does not hold`)
 	}
 
-	m, rec = newSets(t, []migrate.Set{app, library}, script(one(locked), one(created, step), one(unlocked))...)
+	m, rec = newSets(t, []migrate.Set{app, library}, script(one(migratetest.Locked), one(migratetest.Created, step), one(migratetest.Unlocked))...)
 	if err := m.Force(ctx, 0); err != nil {
 		t.Fatalf("Migrator.Force: %v", err)
 	}

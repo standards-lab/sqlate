@@ -7,6 +7,13 @@ changelog covers this sub-module only; the base module keeps its own.
 
 ## [Unreleased]
 
+### Changed
+
+- The unit and integration tests of `postgres` and `pgtest` sit in each package's `test/`
+  directory as external test packages, the integration ones still behind the `integration` build
+  tag; `mise run integration` runs them there. The repository's check vets, fixes, and lints them
+  with `-tags integration`. No exported API changes.
+
 ## [v0.9.0] - 2026-11-24
 
 ### Added

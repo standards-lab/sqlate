@@ -2,39 +2,25 @@ package migrate_test
 
 import (
 	"context"
-	"database/sql"
 	"database/sql/driver"
 	"errors"
 	"fmt"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/standards-lab/sqlate"
+	"github.com/standards-lab/sqlate/internal/migratetest"
 	"github.com/standards-lab/sqlate/migrate"
 	"github.com/standards-lab/sqlate/sqltest"
 )
 
 var (
-	errDriver = errors.New("engine says no")
-	set       = []migrate.Migration{
-		{Version: 1, Name: "a", Up: "CREATE TABLE a (x int)", Down: "DROP TABLE a", Transactional: true},
-		{Version: 2, Name: "b", Up: "CREATE INDEX CONCURRENTLY ix ON a (x)", Down: "DROP INDEX CONCURRENTLY ix"},
-	}
-	historyCols = []string{"version", "name", "dirty"}
-	locked      = sqltest.Response{}
-	created     = sqltest.Response{}
-	unlocked    = sqltest.Response{Columns: []string{"unlock"}, Rows: [][]driver.Value{{true}}}
-	ran         = sqltest.Response{}
-	failed      = sqltest.Response{Err: errDriver}
-	rowWritten  = sqltest.Response{}
-	rowMissing  = sqltest.Response{}
-	rowFound    = sqltest.Response{Affected: 1}
+	ran        = sqltest.Response{}
+	failed     = sqltest.Response{Err: migratetest.ErrDriver}
+	rowWritten = sqltest.Response{}
+	rowMissing = sqltest.Response{}
+	rowFound   = sqltest.Response{Affected: 1}
 )
-
-func history(rows ...[]driver.Value) sqltest.Response {
-	return sqltest.Response{Columns: historyCols, Rows: rows}
-}
 
 func exists(yes bool) sqltest.Response {
 	n := int64(0)
@@ -42,50 +28,6 @@ func exists(yes bool) sqltest.Response {
 		n = 1
 	}
 	return sqltest.Response{Columns: []string{"count"}, Rows: [][]driver.Value{{n}}}
-}
-
-type lockingDialect struct{ sqltest.Dialect }
-
-func (lockingDialect) Lock(ctx context.Context, conn *sql.Conn, name string) error {
-	_, err := conn.ExecContext(ctx, "SELECT lock($1)", name)
-	return err
-}
-
-func (lockingDialect) Unlock(ctx context.Context, conn *sql.Conn, name string) error {
-	var held bool
-	if err := conn.QueryRowContext(ctx, "SELECT unlock($1)", name).Scan(&held); err != nil {
-		return err
-	}
-	if !held {
-		return errors.New("lock not held")
-	}
-	return nil
-}
-
-func newMigrator(t *testing.T, opts migrate.Options, responses ...sqltest.Response) (*migrate.Migrator, *sqltest.Recorder) {
-	t.Helper()
-	return newMigratorTable(t, "", opts, responses...)
-}
-
-func newMigratorTable(t *testing.T, table string, opts migrate.Options, responses ...sqltest.Response) (*migrate.Migrator, *sqltest.Recorder) {
-	t.Helper()
-	pool, rec := sqltest.Open(t, responses...)
-	db := sqlate.Wrap(pool, lockingDialect{})
-	m, err := migrate.New(db, []migrate.Set{{Name: "app", Table: table, Migrations: set}}, opts)
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	return m, rec
-}
-
-func assertOps(t *testing.T, rec *sqltest.Recorder, want ...sqltest.Op) {
-	t.Helper()
-	if got := rec.Ops(); !slices.Equal(got, want) {
-		t.Errorf("ops = %v\nwant  %v", got, want)
-	}
-	if rec.Pending() != 0 {
-		t.Errorf("%d scripted responses unconsumed", rec.Pending())
-	}
 }
 
 func TestNew_ValidatesTheSet(t *testing.T) {
@@ -103,7 +45,7 @@ func TestNew_ValidatesTheSet(t *testing.T) {
 			t.Errorf("%s: New accepted the set", name)
 		}
 	}
-	if _, err := migrate.New(db, []migrate.Set{{Name: "app", Table: "bad name; drop", Migrations: set}}, migrate.Options{}); err == nil {
+	if _, err := migrate.New(db, []migrate.Set{{Name: "app", Table: "bad name; drop", Migrations: migratetest.Migrations}}, migrate.Options{}); err == nil {
 		t.Error("New accepted a table name that is not an identifier")
 	}
 	if _, err := migrate.New(db, nil, migrate.Options{}); err == nil {
@@ -112,7 +54,7 @@ func TestNew_ValidatesTheSet(t *testing.T) {
 	if _, err := migrate.New(db, []migrate.Set{}, migrate.Options{}); err == nil {
 		t.Error("New accepted an empty set slice")
 	}
-	m, err := migrate.New(db, []migrate.Set{{Name: "app", Migrations: set}}, migrate.Options{})
+	m, err := migrate.New(db, []migrate.Set{{Name: "app", Migrations: migratetest.Migrations}}, migrate.Options{})
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
@@ -124,16 +66,16 @@ func TestNew_ValidatesTheSet(t *testing.T) {
 }
 
 func TestSteps_TransactionalMigrationAppliesInsideOneTransaction(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{},
-		locked, created, history(),
+	m, rec := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created, migratetest.History(),
 		ran,
 		rowWritten,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	if err := m.Steps(context.Background(), 1); err != nil {
 		t.Fatalf("Steps: %v", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpBegin, sqltest.OpExec, sqltest.OpExec, sqltest.OpCommit,
 		sqltest.OpQuery,
@@ -142,7 +84,7 @@ func TestSteps_TransactionalMigrationAppliesInsideOneTransaction(t *testing.T) {
 	if calls[0].SQL != "SELECT lock($1)" || calls[0].Args[0] != "migrate.schema_version" {
 		t.Errorf("first call = %+v, want the named lock", calls[0])
 	}
-	if calls[4].SQL != set[0].Up {
+	if calls[4].SQL != migratetest.Migrations[0].Up {
 		t.Errorf("up = %q", calls[4].SQL)
 	}
 	if calls[5].SQL != "INSERT INTO schema_version (version, name, dirty) VALUES ($1, $2, $3)" ||
@@ -158,13 +100,13 @@ func TestSteps_TransactionalMigrationAppliesInsideOneTransaction(t *testing.T) {
 }
 
 func TestSteps_TransactionalFailureRecordsNothingAndStillUnlocks(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{},
-		locked, created, history(),
+	m, rec := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created, migratetest.History(),
 		failed,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	err := m.Up(context.Background())
-	if !errors.Is(err, errDriver) {
+	if !errors.Is(err, migratetest.ErrDriver) {
 		t.Fatalf("Up = %v, want the engine error", err)
 	}
 	if _, ok := errors.AsType[*sqltest.MappedError](err); !ok {
@@ -173,7 +115,7 @@ func TestSteps_TransactionalFailureRecordsNothingAndStillUnlocks(t *testing.T) {
 	if errors.Is(err, migrate.ErrDirty) {
 		t.Error("a transactional failure reported dirty state")
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpBegin, sqltest.OpExec, sqltest.OpRollback,
 		sqltest.OpQuery,
@@ -181,17 +123,17 @@ func TestSteps_TransactionalFailureRecordsNothingAndStillUnlocks(t *testing.T) {
 }
 
 func TestUp_NonTransactionalMigrationMarksDirtyThenClean(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{},
-		locked, created, history([]driver.Value{int64(1), "a", false}),
+	m, rec := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created, migratetest.History([]driver.Value{int64(1), "a", false}),
 		rowWritten,
 		ran,
 		rowWritten,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	if err := m.Up(context.Background()); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpExec,
 		sqltest.OpQuery,
@@ -200,7 +142,7 @@ func TestUp_NonTransactionalMigrationMarksDirtyThenClean(t *testing.T) {
 	if calls[3].SQL != "INSERT INTO schema_version (version, name, dirty) VALUES ($1, $2, $3)" || calls[3].Args[2] != true {
 		t.Errorf("dirty insert = %+v", calls[3])
 	}
-	if calls[4].SQL != set[1].Up {
+	if calls[4].SQL != migratetest.Migrations[1].Up {
 		t.Errorf("up = %q", calls[4].SQL)
 	}
 	if calls[5].SQL != "UPDATE schema_version SET dirty = $1 WHERE version = $2" || calls[5].Args[0] != false || calls[5].Args[1] != 2 {
@@ -209,18 +151,18 @@ func TestUp_NonTransactionalMigrationMarksDirtyThenClean(t *testing.T) {
 }
 
 func TestUp_NonTransactionalFailureLeavesTheRowDirty(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{},
-		locked, created, history([]driver.Value{int64(1), "a", false}),
+	m, rec := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created, migratetest.History([]driver.Value{int64(1), "a", false}),
 		rowWritten,
 		failed,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	err := m.Up(context.Background())
 	var dirty *migrate.DirtyError
-	if !errors.As(err, &dirty) || dirty.Version != 2 || !errors.Is(err, migrate.ErrDirty) || !errors.Is(err, errDriver) {
+	if !errors.As(err, &dirty) || dirty.Version != 2 || !errors.Is(err, migrate.ErrDirty) || !errors.Is(err, migratetest.ErrDriver) {
 		t.Fatalf("Up = %v, want a DirtyError for version 2 wrapping the engine error", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpExec, sqltest.OpExec,
 		sqltest.OpQuery,
@@ -228,22 +170,22 @@ func TestUp_NonTransactionalFailureLeavesTheRowDirty(t *testing.T) {
 }
 
 func TestSteps_RefusesDirtyHistoryBeforeTouchingTheSchema(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{},
-		locked, created, history([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", true}),
-		unlocked,
+	m, rec := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created, migratetest.History([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", true}),
+		migratetest.Unlocked,
 	)
 	err := m.Up(context.Background())
 	var dirty *migrate.DirtyError
 	if !errors.As(err, &dirty) || dirty.Version != 2 || dirty.Err != nil {
 		t.Fatalf("Up = %v, want DirtyError{2} discovered, not caused", err)
 	}
-	assertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpQuery)
 }
 
 func TestSteps_RefusesHistoryTheSetDoesNotCarry(t *testing.T) {
-	m, _ := newMigrator(t, migrate.Options{},
-		locked, created, history([]driver.Value{int64(1), "renamed", false}),
-		unlocked,
+	m, _ := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created, migratetest.History([]driver.Value{int64(1), "renamed", false}),
+		migratetest.Unlocked,
 	)
 	err := m.Up(context.Background())
 	var unknown *migrate.UnknownVersionError
@@ -253,26 +195,26 @@ func TestSteps_RefusesHistoryTheSetDoesNotCarry(t *testing.T) {
 }
 
 func TestDown_RevertsTheMostRecentApplied(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{},
-		locked, created, history([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", false}),
+	m, rec := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created, migratetest.History([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", false}),
 		rowWritten,
 		ran,
 		rowWritten,
 		ran,
 		rowWritten,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	if err := m.Down(context.Background(), 2); err != nil {
 		t.Fatalf("Down: %v", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpExec,
 		sqltest.OpBegin, sqltest.OpExec, sqltest.OpExec, sqltest.OpCommit,
 		sqltest.OpQuery,
 	)
 	calls := rec.Calls()
-	if calls[4].SQL != set[1].Down || calls[7].SQL != set[0].Down {
+	if calls[4].SQL != migratetest.Migrations[1].Down || calls[7].SQL != migratetest.Migrations[0].Down {
 		t.Errorf("downs = %q, %q", calls[4].SQL, calls[7].SQL)
 	}
 	if calls[5].SQL != "DELETE FROM schema_version WHERE version = $1" || calls[5].Args[0] != 2 {
@@ -282,9 +224,9 @@ func TestDown_RevertsTheMostRecentApplied(t *testing.T) {
 
 func TestDown_WithoutDownTextIsErrNoDown(t *testing.T) {
 	pool, _ := sqltest.Open(t,
-		locked, created, history([]driver.Value{int64(1), "a", false}), unlocked,
+		migratetest.Locked, migratetest.Created, migratetest.History([]driver.Value{int64(1), "a", false}), migratetest.Unlocked,
 	)
-	db := sqlate.Wrap(pool, lockingDialect{})
+	db := sqlate.Wrap(pool, migratetest.LockingDialect{})
 	m, err := migrate.New(db, []migrate.Set{{Name: "app", Migrations: []migrate.Migration{{Version: 1, Name: "a", Up: "x", Transactional: true}}}}, migrate.Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -295,12 +237,12 @@ func TestDown_WithoutDownTextIsErrNoDown(t *testing.T) {
 }
 
 func TestForce_ResetsTheHistoryWithoutTouchingTheSchema(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{},
-		locked, created,
+	m, rec := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created,
 		rowWritten,
 		rowMissing,
 		rowWritten,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	if err := m.Force(context.Background(), 1); err != nil {
 		t.Fatalf("Force: %v", err)
@@ -315,17 +257,17 @@ func TestForce_ResetsTheHistoryWithoutTouchingTheSchema(t *testing.T) {
 	if calls[4].SQL != "INSERT INTO schema_version (version, name, dirty) VALUES ($1, $2, $3)" || calls[4].Args[1] != "a" {
 		t.Errorf("insert = %+v", calls[4])
 	}
-	assertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery)
 }
 
 func TestForce_WritesThePrefixThroughTheVersion(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{},
-		locked, created,
+	m, rec := migratetest.NewMigrator(t, migrate.Options{},
+		migratetest.Locked, migratetest.Created,
 		rowWritten,
 		rowMissing,
 		rowWritten,
 		rowFound,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	if err := m.Force(context.Background(), 2); err != nil {
 		t.Fatalf("Force: %v", err)
@@ -340,11 +282,11 @@ func TestForce_WritesThePrefixThroughTheVersion(t *testing.T) {
 	if calls[5].SQL != "UPDATE schema_version SET dirty = $1 WHERE version = $2" || fmt.Sprint(calls[5].Args[1]) != "2" {
 		t.Errorf("clean 2 = %+v", calls[5])
 	}
-	assertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery)
 }
 
 func TestForce_ZeroEmptiesAndUnknownVersionIsRefused(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{}, locked, created, sqltest.Response{}, unlocked)
+	m, rec := migratetest.NewMigrator(t, migrate.Options{}, migratetest.Locked, migratetest.Created, sqltest.Response{}, migratetest.Unlocked)
 	if err := m.Force(context.Background(), 0); err != nil {
 		t.Fatalf("Force(0): %v", err)
 	}
@@ -359,23 +301,23 @@ func TestForce_ZeroEmptiesAndUnknownVersionIsRefused(t *testing.T) {
 func TestVerify_ReportsPendingUnknownDirtyAndClean(t *testing.T) {
 	ctx := context.Background()
 
-	m, _ := newMigrator(t, migrate.Options{}, exists(false))
+	m, _ := migratetest.NewMigrator(t, migrate.Options{}, exists(false))
 	var pending *migrate.PendingError
 	if err := m.Verify(ctx); !errors.As(err, &pending) || !slices.Equal(pending.Versions, []int{1, 2}) {
 		t.Errorf("no table: Verify = %v, want both pending", err)
 	}
 
-	m, _ = newMigrator(t, migrate.Options{}, exists(true), history([]driver.Value{int64(1), "a", false}))
+	m, _ = migratetest.NewMigrator(t, migrate.Options{}, exists(true), migratetest.History([]driver.Value{int64(1), "a", false}))
 	if err := m.Verify(ctx); !errors.As(err, &pending) || !slices.Equal(pending.Versions, []int{2}) || !errors.Is(err, migrate.ErrPending) {
 		t.Errorf("partial: Verify = %v, want 2 pending", err)
 	}
 
-	m, _ = newMigrator(t, migrate.Options{}, exists(true), history([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", true}))
+	m, _ = migratetest.NewMigrator(t, migrate.Options{}, exists(true), migratetest.History([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", true}))
 	if err := m.Verify(ctx); !errors.Is(err, migrate.ErrDirty) {
 		t.Errorf("dirty: Verify = %v", err)
 	}
 
-	m, _ = newMigrator(t, migrate.Options{}, exists(true), history([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", false}))
+	m, _ = migratetest.NewMigrator(t, migrate.Options{}, exists(true), migratetest.History([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", false}))
 	if err := m.Verify(ctx); err != nil {
 		t.Errorf("complete: Verify = %v", err)
 	}
@@ -383,11 +325,11 @@ func TestVerify_ReportsPendingUnknownDirtyAndClean(t *testing.T) {
 
 func TestVersion_ReadsTheHead(t *testing.T) {
 	ctx := context.Background()
-	m, _ := newMigrator(t, migrate.Options{}, exists(false))
+	m, _ := migratetest.NewMigrator(t, migrate.Options{}, exists(false))
 	if v, err := m.Version(ctx); err != nil || v != (migrate.Version{}) {
 		t.Errorf("no table: Version = %+v, %v", v, err)
 	}
-	m, rec := newMigrator(t, migrate.Options{}, exists(true),
+	m, rec := migratetest.NewMigrator(t, migrate.Options{}, exists(true),
 		sqltest.Response{Columns: []string{"version", "dirty"}, Rows: [][]driver.Value{{int64(2), true}}})
 	v, err := m.Version(ctx)
 	if err != nil || v.Version != 2 || !v.Dirty {
@@ -401,7 +343,7 @@ func TestVersion_ReadsTheHead(t *testing.T) {
 	}
 }
 
-type catalogDialect struct{ lockingDialect }
+type catalogDialect struct{ migratetest.LockingDialect }
 
 func (catalogDialect) CreateHistory(table string) string {
 	return "IF OBJECT_ID('" + table + "') IS NULL CREATE TABLE " + table + " (version int PRIMARY KEY, name nvarchar(200) NOT NULL, applied_at datetime2 NOT NULL DEFAULT SYSUTCDATETIME(), dirty bit NOT NULL DEFAULT 0)"
@@ -413,9 +355,9 @@ func (catalogDialect) HistoryExists(param string) string {
 
 func TestNew_TakesTheCatalogFromTheDialect(t *testing.T) {
 	ctx := context.Background()
-	pool, rec := sqltest.Open(t, exists(false), locked, created, history(), unlocked)
-	d := catalogDialect{lockingDialect{}}
-	m, err := migrate.New(sqlate.Wrap(pool, d), []migrate.Set{{Name: "app", Migrations: set}}, migrate.Options{})
+	pool, rec := sqltest.Open(t, exists(false), migratetest.Locked, migratetest.Created, migratetest.History(), migratetest.Unlocked)
+	d := catalogDialect{migratetest.LockingDialect{}}
+	m, err := migrate.New(sqlate.Wrap(pool, d), []migrate.Set{{Name: "app", Migrations: migratetest.Migrations}}, migrate.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -435,7 +377,7 @@ func TestNew_TakesTheCatalogFromTheDialect(t *testing.T) {
 }
 
 type upgradingDialect struct {
-	lockingDialect
+	migratetest.LockingDialect
 	migrate.StandardCatalog
 }
 
@@ -456,19 +398,19 @@ func TestHistory_UpgradesAnOutdatedTableOnlyWhenTheCatalogSaysSo(t *testing.T) {
 	}
 	open := func(responses ...sqltest.Response) (*migrate.Migrator, *sqltest.Recorder) {
 		pool, rec := sqltest.Open(t, responses...)
-		m, err := migrate.New(sqlate.Wrap(pool, upgradingDialect{}), []migrate.Set{{Name: "app", Migrations: set}}, migrate.Options{})
+		m, err := migrate.New(sqlate.Wrap(pool, upgradingDialect{}), []migrate.Set{{Name: "app", Migrations: migratetest.Migrations}}, migrate.Options{})
 		if err != nil {
 			t.Fatal(err)
 		}
 		return m, rec
 	}
-	current := history([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", false})
+	current := migratetest.History([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", false})
 
-	m, rec := open(locked, created, outdated(true), sqltest.Response{}, current, unlocked)
+	m, rec := open(migratetest.Locked, migratetest.Created, outdated(true), sqltest.Response{}, current, migratetest.Unlocked)
 	if err := m.Up(ctx); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
-	assertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpExec, sqltest.OpQuery, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpExec, sqltest.OpQuery, sqltest.OpQuery)
 	calls := rec.Calls()
 	if calls[2].SQL != "SELECT outdated($1)" || calls[2].Args[0] != migrate.DefaultTable {
 		t.Errorf("outdated check = %q %v", calls[2].SQL, calls[2].Args)
@@ -477,13 +419,13 @@ func TestHistory_UpgradesAnOutdatedTableOnlyWhenTheCatalogSaysSo(t *testing.T) {
 		t.Errorf("upgrade = %q", calls[3].SQL)
 	}
 
-	m, rec = open(locked, created, outdated(false), current, unlocked)
+	m, rec = open(migratetest.Locked, migratetest.Created, outdated(false), current, migratetest.Unlocked)
 	if err := m.Up(ctx); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
-	assertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery)
 
-	m, rec = open(locked, created, outdated(true), sqltest.Response{}, sqltest.Response{}, unlocked)
+	m, rec = open(migratetest.Locked, migratetest.Created, outdated(true), sqltest.Response{}, sqltest.Response{}, migratetest.Unlocked)
 	if err := m.Force(ctx, 0); err != nil {
 		t.Fatalf("Force: %v", err)
 	}
@@ -491,17 +433,17 @@ func TestHistory_UpgradesAnOutdatedTableOnlyWhenTheCatalogSaysSo(t *testing.T) {
 		t.Errorf("Force execs = %q, want the upgrade after the create", got)
 	}
 
-	m, _ = open(locked, created, outdated(true), sqltest.Response{Err: errDriver}, unlocked)
+	m, _ = open(migratetest.Locked, migratetest.Created, outdated(true), sqltest.Response{Err: migratetest.ErrDriver}, migratetest.Unlocked)
 	var setErr *migrate.SetError
-	if err := m.Up(ctx); !errors.As(err, &setErr) || setErr.Set != "app" || !errors.Is(err, errDriver) {
+	if err := m.Up(ctx); !errors.As(err, &setErr) || setErr.Set != "app" || !errors.Is(err, migratetest.ErrDriver) {
 		t.Errorf("Up over a failing upgrade = %v, want a SetError wrapping the driver's", err)
 	}
 }
 
 func TestLocked_DialectWithoutLockerFailsUnlessUnlocked(t *testing.T) {
-	pool, rec := sqltest.Open(t, created, history(), sqltest.Response{}, sqltest.Response{})
+	pool, rec := sqltest.Open(t, migratetest.Created, migratetest.History(), sqltest.Response{}, sqltest.Response{})
 	db := sqlate.Wrap(pool, sqltest.Dialect{})
-	m, err := migrate.New(db, []migrate.Set{{Name: "app", Migrations: set[:1]}}, migrate.Options{})
+	m, err := migrate.New(db, []migrate.Set{{Name: "app", Migrations: migratetest.Migrations[:1]}}, migrate.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -512,19 +454,19 @@ func TestLocked_DialectWithoutLockerFailsUnlessUnlocked(t *testing.T) {
 		t.Errorf("calls made before refusing: %v", rec.Ops())
 	}
 
-	m, err = migrate.New(db, []migrate.Set{{Name: "app", Migrations: set[:1]}}, migrate.Options{Unlocked: true})
+	m, err = migrate.New(db, []migrate.Set{{Name: "app", Migrations: migratetest.Migrations[:1]}}, migrate.Options{Unlocked: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Up(context.Background()); err != nil {
 		t.Fatalf("unlocked Up: %v", err)
 	}
-	assertOps(t, rec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpBegin, sqltest.OpExec, sqltest.OpExec, sqltest.OpCommit)
+	migratetest.AssertOps(t, rec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpBegin, sqltest.OpExec, sqltest.OpExec, sqltest.OpCommit)
 }
 
 func TestOptions_TableAndLockNameDefaultsAndOverrides(t *testing.T) {
-	m, rec := newMigratorTable(t, "app_schema", migrate.Options{LockName: "ops.schema"},
-		locked, created, history(), sqltest.Response{}, sqltest.Response{}, unlocked,
+	m, rec := migratetest.NewMigratorTable(t, "app_schema", migrate.Options{LockName: "ops.schema"},
+		migratetest.Locked, migratetest.Created, migratetest.History(), sqltest.Response{}, sqltest.Response{}, migratetest.Unlocked,
 	)
 	if err := m.Steps(context.Background(), 1); err != nil {
 		t.Fatal(err)
@@ -537,109 +479,12 @@ func TestOptions_TableAndLockNameDefaultsAndOverrides(t *testing.T) {
 		t.Errorf("create = %q", calls[1].SQL)
 	}
 
-	m1, rec1 := newMigrator(t, migrate.Options{}, locked, created, history(), unlocked)
-	m2, rec2 := newMigratorTable(t, "other", migrate.Options{}, locked, created, history(), unlocked)
+	m1, rec1 := migratetest.NewMigrator(t, migrate.Options{}, migratetest.Locked, migratetest.Created, migratetest.History(), migratetest.Unlocked)
+	m2, rec2 := migratetest.NewMigratorTable(t, "other", migrate.Options{}, migratetest.Locked, migratetest.Created, migratetest.History(), migratetest.Unlocked)
 	_ = m1.Steps(context.Background(), 0)
 	_ = m1.Up(context.Background())
 	_ = m2.Up(context.Background())
 	if rec1.Calls()[0].Args[0] != "migrate.schema_version" || rec2.Calls()[0].Args[0] != "migrate.other" {
 		t.Errorf("default lock names = %v, %v", rec1.Calls()[0].Args[0], rec2.Calls()[0].Args[0])
-	}
-}
-
-func tryLockAnswer(granted bool) sqltest.Response {
-	return sqltest.Response{Columns: []string{"try_lock"}, Rows: [][]driver.Value{{granted}}}
-}
-
-func newTryMigrator(t *testing.T, after func(time.Duration) <-chan time.Time, responses ...sqltest.Response) (*migrate.Migrator, *sqltest.Recorder) {
-	t.Helper()
-	pool, rec := sqltest.Open(t, responses...)
-	m, err := migrate.New(sqlate.Wrap(pool, sqltest.LockingDialect{}), []migrate.Set{{Name: "app", Migrations: set[:1]}}, migrate.Options{})
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	migrate.SetAfter(m, after)
-	return m, rec
-}
-
-func fired() <-chan time.Time {
-	c := make(chan time.Time, 1)
-	c <- time.Time{}
-	return c
-}
-
-func TestLocked_TryLockerPollsUntilGranted(t *testing.T) {
-	const refusals = 8
-	responses := make([]sqltest.Response, 0, refusals+6)
-	for range refusals {
-		responses = append(responses, tryLockAnswer(false))
-	}
-	responses = append(responses, tryLockAnswer(true), created, history(), sqltest.Response{}, sqltest.Response{}, unlocked)
-	var pauses []time.Duration
-	m, rec := newTryMigrator(t, func(d time.Duration) <-chan time.Time {
-		pauses = append(pauses, d)
-		return fired()
-	}, responses...)
-	if err := m.Up(context.Background()); err != nil {
-		t.Fatalf("Up: %v", err)
-	}
-	ms := time.Millisecond
-	want := []time.Duration{25 * ms, 50 * ms, 100 * ms, 200 * ms, 400 * ms, 800 * ms, time.Second, time.Second}
-	if !slices.Equal(pauses, want) {
-		t.Errorf("pauses = %v, want %v", pauses, want)
-	}
-	calls := rec.Calls()
-	for i := range refusals + 1 {
-		if calls[i].SQL != "SELECT try_lock($1)" || calls[i].Args[0] != "migrate.schema_version" {
-			t.Errorf("call %d = %+v, want the named try-lock", i, calls[i])
-		}
-	}
-	if slices.ContainsFunc(calls, func(c sqltest.Call) bool { return c.SQL == "SELECT lock($1)" }) {
-		t.Error("a TryLocker dialect was waited on with the blocking Lock")
-	}
-	if last := calls[len(calls)-1]; last.SQL != "SELECT unlock($1)" {
-		t.Errorf("last call = %q, want the unlock", last.SQL)
-	}
-	if rec.Pending() != 0 {
-		t.Errorf("%d scripted responses unconsumed", rec.Pending())
-	}
-}
-
-func TestLocked_ContextEndingDuringTheWaitHoldsNothing(t *testing.T) {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	m, rec := newTryMigrator(t, func(time.Duration) <-chan time.Time {
-		cancel()
-		return nil
-	}, tryLockAnswer(false))
-	if err := m.Up(ctx); !errors.Is(err, context.Canceled) {
-		t.Fatalf("Up = %v, want context.Canceled", err)
-	}
-	assertOps(t, rec, sqltest.OpQuery)
-}
-
-func TestLocked_TryLockErrorIsMapped(t *testing.T) {
-	m, rec := newTryMigrator(t, func(time.Duration) <-chan time.Time {
-		t.Error("the run paused after a failed try-lock")
-		return fired()
-	}, sqltest.Response{Err: errDriver})
-	err := m.Up(context.Background())
-	if _, mapped := errors.AsType[*sqltest.MappedError](err); !mapped || !errors.Is(err, errDriver) {
-		t.Fatalf("Up = %v, want the driver's error, mapped", err)
-	}
-	assertOps(t, rec, sqltest.OpQuery)
-}
-
-func TestLocked_LockerWithoutTryLockerBlocksOnLock(t *testing.T) {
-	m, rec := newMigrator(t, migrate.Options{}, locked, created, sqltest.Response{}, unlocked)
-	migrate.SetAfter(m, func(time.Duration) <-chan time.Time {
-		t.Error("a dialect without TryLocker polled")
-		return fired()
-	})
-	if err := m.Force(context.Background(), 0); err != nil {
-		t.Fatalf("Force: %v", err)
-	}
-	if calls := rec.Calls(); calls[0].SQL != "SELECT lock($1)" {
-		t.Errorf("first call = %q, want the blocking lock", calls[0].SQL)
 	}
 }

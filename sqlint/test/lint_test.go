@@ -1,10 +1,12 @@
 package sqlint_test
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -352,10 +354,7 @@ func TestLint_BareDirectoryIsThePatternsThemselves(t *testing.T) {
 }
 
 func TestLint_HeaderFormsLintClean(t *testing.T) {
-	overlay, err := os.ReadFile("../postgres/overlay/keyset.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
+	overlay := readPostgres(t, "overlay/keyset.sql")
 	cfg := strings.Replace(source(`app = { path = "admin/y/patterns", overlay = "admin/y/overlay" }`),
 		`sql = "lib"`, `sql = { path = "nowhere", overlay = "pgoverlay" }`, 1)
 	fsys := tree(cfg)
@@ -373,15 +372,26 @@ func TestLint_HeaderFormsLintClean(t *testing.T) {
 	want(t, lint(fsys, nil), "sqlint.toml: query: overlay admin/y/overlay: window.sql declares slots [z y]")
 }
 
+const postgresTree = "../../postgres"
+
+func readPostgres(t *testing.T, name string) []byte {
+	t.Helper()
+	if _, err := os.Stat(postgresTree); errors.Is(err, fs.ErrNotExist) {
+		t.Skipf("the postgres tree %s is absent, as in the sqlint module zip; this test reads its %s", postgresTree, name)
+	}
+	data, err := os.ReadFile(filepath.Join(postgresTree, name))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
 func source(line string) string {
 	return strings.Replace(config, "[sources]\n", "[sources]\n"+line+"\n", 1)
 }
 
 func TestNativeForms_TrippedOnceAndSilentOtherwise(t *testing.T) {
-	engine, err := os.ReadFile("../postgres/sqlint.toml")
-	if err != nil {
-		t.Fatal(err)
-	}
+	engine := readPostgres(t, "sqlint.toml")
 	tripped := map[string]string{
 		"returning":    "INSERT INTO t (a) VALUES (1) returning id",
 		"on_conflict":  "INSERT INTO t (a) VALUES (1) ON  CONFLICT DO NOTHING",

@@ -646,9 +646,11 @@ func (s *Store) Replace(ctx context.Context, id string, version int64, t NewTeam
 `sqltest` is a scripted `database/sql` driver: each response is consumed by the next call in
 order, and every call is recorded. Its stub dialect renders `$n` placeholders, so the compiled
 text is the one PostgreSQL receives. The test publishes the `app` namespace itself, from an
-in-memory file system, so the package's tests depend on nothing outside the package.
+in-memory file system, so the package's tests depend on nothing outside the package. The tests
+sit in `teams/test/`, in the external test package `teams_test`, and drive only what `teams`
+exports.
 
-`teams/patterns_test.go`:
+`teams/test/patterns_test.go`:
 
 ```go
 package teams_test
@@ -662,7 +664,7 @@ var patterns = fstest.MapFS{
 }
 ```
 
-`teams/database_test.go`:
+`teams/test/database_test.go`:
 
 ```go
 package teams_test
@@ -725,7 +727,7 @@ mise run test
 ```
 
 ```
-ok  	example.com/teams/teams
+ok  	example.com/teams/teams/test
 ```
 
 The driver is strict where a real one is: an unscripted call, a wrong argument count, and a
@@ -1096,17 +1098,18 @@ teams/
 ├── stores.go
 └── teams/
     ├── database.go
-    ├── database_test.go
     ├── entities.go
-    ├── patterns_test.go
-    └── statements/
-        ├── create.sql
-        ├── delete.sql
-        ├── edit.sql
-        ├── find_by_codes.sql
-        ├── seed.sql
-        ├── team_view.sql
-        └── version.sql
+    ├── statements/
+    │   ├── create.sql
+    │   ├── delete.sql
+    │   ├── edit.sql
+    │   ├── find_by_codes.sql
+    │   ├── seed.sql
+    │   ├── team_view.sql
+    │   └── version.sql
+    └── test/
+        ├── database_test.go
+        └── patterns_test.go
 ```
 
 From here, the [features](features.md) document covers each mechanism in the detail the program
