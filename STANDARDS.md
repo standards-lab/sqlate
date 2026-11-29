@@ -15,5 +15,6 @@ The judgement calls the standards-reviewer applies to sqlate, beyond what `mise 
 - `architecture/principles/service-tiers.md`: the `Dialect` boundary between the base module and each engine sub-module.
 - `architecture/principles/tool-beside-library.md`: the `sqlint` package and its command.
 - `architecture/principles/validation-first.md`: authored SQL, `sqlint.Load` and `migrate.New`.
+- `architecture/principles/agent-separation.md`: the agent area in `.agent/`, the agent profile in `mise.agent.toml`, and `MISE_ENV=agent` in the Claude settings' `env`.
 - `architecture/principles/comments.md`: every comment; a `.sql` file's `--|` header is also its template metadata.
 - `architecture/principles/context-architecture.md`: the guide (`README.md` and `docs/`) and each `doc.go`.

@@ -75,7 +75,7 @@ func forms(t *testing.T) map[string]*regexp.Regexp {
 			NativeForms map[string]string `toml:"native_forms"`
 		} `toml:"export"`
 	}
-	if _, err := toml.DecodeFile("sqlint.toml", &config); err != nil {
+	if _, err := toml.DecodeFile("../sqlint.toml", &config); err != nil {
 		t.Fatal(err)
 	}
 	out := make(map[string]*regexp.Regexp, len(config.Export.NativeForms))

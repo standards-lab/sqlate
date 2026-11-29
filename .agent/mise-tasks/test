@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run the check's test gate, the unit tier with the race detector, in every module"
+# Runs the test gate of scripts/check/go.sh.
+set -euo pipefail
+exec scripts/check/go.sh test

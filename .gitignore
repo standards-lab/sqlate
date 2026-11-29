@@ -1,5 +1,5 @@
 .claude/plans/
-.claude/briefs/
+.agent/state/
 mise.local.toml
 bin/
 

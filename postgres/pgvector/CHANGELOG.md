@@ -8,6 +8,13 @@ sub-module only; the base module and the PostgreSQL dialect keep their own.
 
 ## [Unreleased]
 
+### Changed
+
+- The unit and integration tests sit in `test/` as an external test package, the integration
+  ones still behind the `integration` build tag; `mise run integration` runs them there. The
+  repository's check vets, fixes, and lints them with `-tags integration`. No exported API
+  changes.
+
 ## [v0.1.0] - 2026-11-24
 
 The first release of the pgvector extension module. It imports only the standard library.

@@ -11,11 +11,12 @@ import (
 	"testing"
 
 	"github.com/standards-lab/sqlate"
+	"github.com/standards-lab/sqlate/internal/migratetest"
 	"github.com/standards-lab/sqlate/migrate"
 	"github.com/standards-lab/sqlate/sqltest"
 )
 
-type extensionDialect struct{ lockingDialect }
+type extensionDialect struct{ migratetest.LockingDialect }
 
 func (extensionDialect) ExtensionState(param string) string {
 	return "SELECT installed, default, path FROM extensions WHERE name = " + param
@@ -37,7 +38,7 @@ func state(installed, def driver.Value, path bool) sqltest.Response {
 
 func newExtensionMigrator(t *testing.T, declared []migrate.Extension, responses ...sqltest.Response) (*migrate.Migrator, *sqltest.Recorder) {
 	t.Helper()
-	return newExtensionSets(t, []migrate.Set{{Name: "app", Migrations: set}}, migrate.Options{Extensions: declared}, responses...)
+	return newExtensionSets(t, []migrate.Set{{Name: "app", Migrations: migratetest.Migrations}}, migrate.Options{Extensions: declared}, responses...)
 }
 
 func newExtensionSets(t *testing.T, sets []migrate.Set, opts migrate.Options, responses ...sqltest.Response) (*migrate.Migrator, *sqltest.Recorder) {
@@ -53,8 +54,8 @@ func newExtensionSets(t *testing.T, sets []migrate.Set, opts migrate.Options, re
 func TestNew_ValidatesExtensions(t *testing.T) {
 	pool, rec := sqltest.Open(t)
 	capable := sqlate.Wrap(pool, extensionDialect{})
-	incapable := sqlate.Wrap(pool, lockingDialect{})
-	sets := []migrate.Set{{Name: "app", Migrations: set}}
+	incapable := sqlate.Wrap(pool, migratetest.LockingDialect{})
+	sets := []migrate.Set{{Name: "app", Migrations: migratetest.Migrations}}
 	refused := map[string][]migrate.Extension{
 		"empty name":     {{Name: "hstore"}, {Name: ""}},
 		"duplicate":      {{Name: "hstore"}, {Name: "citext"}, {Name: "hstore"}},
@@ -120,7 +121,7 @@ func TestExtensions_ReportsEachDeclarationInOrderOnThePool(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("Extensions =\n%+v\nwant\n%+v", got, want)
 	}
-	assertOps(t, rec, slices.Repeat([]sqltest.Op{sqltest.OpQuery}, len(declared))...)
+	migratetest.AssertOps(t, rec, slices.Repeat([]sqltest.Op{sqltest.OpQuery}, len(declared))...)
 	query := extensionDialect{}.ExtensionState("$1")
 	for i, c := range rec.Calls() {
 		if c.SQL != query || len(c.Args) != 1 || c.Args[0] != declared[i].Name {
@@ -145,7 +146,7 @@ func TestExtensions_NoRowReadsAsNeitherInstalledNorOffered(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("Extensions = %+v, want %+v", got, want)
 	}
-	assertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery)
 }
 
 func TestExtensions_NoDeclarationsReadsNothing(t *testing.T) {
@@ -154,7 +155,7 @@ func TestExtensions_NoDeclarationsReadsNothing(t *testing.T) {
 	if err != nil || len(got) != 0 {
 		t.Errorf("Extensions = %v, %v; want none", got, err)
 	}
-	assertOps(t, rec)
+	migratetest.AssertOps(t, rec)
 }
 
 func TestExtensions_StateFailureNamesTheExtension(t *testing.T) {
@@ -166,7 +167,7 @@ func TestExtensions_StateFailureNamesTheExtension(t *testing.T) {
 	if got != nil {
 		t.Errorf("Extensions returned %+v alongside its error", got)
 	}
-	if !errors.Is(err, errDriver) {
+	if !errors.Is(err, migratetest.ErrDriver) {
 		t.Fatalf("Extensions = %v, want the engine error", err)
 	}
 	if _, ok := errors.AsType[*sqltest.MappedError](err); !ok {
@@ -175,7 +176,7 @@ func TestExtensions_StateFailureNamesTheExtension(t *testing.T) {
 	if e, ok := errors.AsType[*migrate.ExtensionError](err); !ok || e.Extension != "citext" {
 		t.Errorf("Extensions = %v, want an *ExtensionError naming citext", err)
 	}
-	assertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery)
 }
 
 func TestExtensionError_ClassifiesAndReachesTheDetail(t *testing.T) {
@@ -216,7 +217,7 @@ func TestExtensionError_ClassifiesAndReachesTheDetail(t *testing.T) {
 
 var (
 	stateQuery = extensionDialect{}.ExtensionState("$1")
-	allApplied = history([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", false})
+	allApplied = migratetest.History([]driver.Value{int64(1), "a", false}, []driver.Value{int64(2), "b", false})
 )
 
 func trace(calls []sqltest.Call) []string {
@@ -247,7 +248,7 @@ func assertNoExtensionStatement(t *testing.T, rec *sqltest.Recorder) {
 func TestUp_ActivatesInDeclaredOrderEachInItsOwnTransactionBeforeTheSets(t *testing.T) {
 	var logs bytes.Buffer
 	pool, rec := sqltest.Open(t,
-		locked, created, history(),
+		migratetest.Locked, migratetest.Created, migratetest.History(),
 		state("1.4", "1.8", true),
 		state("1.6", "1.6", false),
 		state(nil, "1.6", false),
@@ -256,9 +257,9 @@ func TestUp_ActivatesInDeclaredOrderEachInItsOwnTransactionBeforeTheSets(t *test
 		ran, rowWritten,
 		rowWritten, ran, rowWritten,
 		state(nil, "1.2", false),
-		unlocked,
+		migratetest.Unlocked,
 	)
-	m, err := migrate.New(sqlate.Wrap(pool, extensionDialect{}), []migrate.Set{{Name: "app", Migrations: set}}, migrate.Options{
+	m, err := migrate.New(sqlate.Wrap(pool, extensionDialect{}), []migrate.Set{{Name: "app", Migrations: migratetest.Migrations}}, migrate.Options{
 		Logger: slog.New(slog.NewTextHandler(&logs, nil)),
 		Extensions: []migrate.Extension{
 			{Name: "hstore"},
@@ -273,7 +274,7 @@ func TestUp_ActivatesInDeclaredOrderEachInItsOwnTransactionBeforeTheSets(t *test
 	if err := m.Up(context.Background()); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery,
 		sqltest.OpBegin, sqltest.OpExec, sqltest.OpExec, sqltest.OpCommit,
@@ -296,7 +297,7 @@ func TestUp_ActivatesInDeclaredOrderEachInItsOwnTransactionBeforeTheSets(t *test
 	if got := trace(calls[6:14]); !slices.Equal(got, want) {
 		t.Errorf("activations =\n%q\nwant\n%q", got, want)
 	}
-	if calls[15].SQL != set[0].Up || calls[19].SQL != set[1].Up {
+	if calls[15].SQL != migratetest.Migrations[0].Up || calls[19].SQL != migratetest.Migrations[1].Up {
 		t.Errorf("sets ran %q and %q after the activations", calls[15].SQL, calls[19].SQL)
 	}
 	lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
@@ -322,15 +323,15 @@ func TestUp_ActivatesInDeclaredOrderEachInItsOwnTransactionBeforeTheSets(t *test
 
 func TestUp_DeclarationsAtTheDefaultRunNoStatement(t *testing.T) {
 	m, rec := newExtensionMigrator(t, []migrate.Extension{{Name: "hstore"}, {Name: "citext"}},
-		locked, created, allApplied,
+		migratetest.Locked, migratetest.Created, allApplied,
 		state("1.8", "1.8", false),
 		state("1.6", "1.6", true),
-		unlocked,
+		migratetest.Unlocked,
 	)
 	if err := m.Up(context.Background()); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpQuery, sqltest.OpQuery,
 		sqltest.OpQuery,
@@ -347,10 +348,10 @@ func TestApply_ChecksEveryDeclarationBeforeActivatingAnyOrApplyingASet(t *testin
 	for run, fn := range runs {
 		t.Run(run+"/newer than the default", func(t *testing.T) {
 			m, rec := newExtensionMigrator(t, declared,
-				locked, created, history(),
+				migratetest.Locked, migratetest.Created, migratetest.History(),
 				state(nil, "1.8", false),
 				state("2.0", "1.8", false),
-				unlocked,
+				migratetest.Unlocked,
 			)
 			err := fn(m)
 			if e, ok := errors.AsType[*migrate.ExtensionError](err); !ok || e.Extension != "citext" {
@@ -359,7 +360,7 @@ func TestApply_ChecksEveryDeclarationBeforeActivatingAnyOrApplyingASet(t *testin
 			if e, ok := errors.AsType[*migrate.NoUpdatePathError](err); !ok || e.Installed != "2.0" || e.Default != "1.8" {
 				t.Errorf("%s = %v, want a *NoUpdatePathError naming 2.0 and 1.8", run, err)
 			}
-			assertOps(t, rec,
+			migratetest.AssertOps(t, rec,
 				sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 				sqltest.OpQuery, sqltest.OpQuery,
 				sqltest.OpQuery,
@@ -367,15 +368,15 @@ func TestApply_ChecksEveryDeclarationBeforeActivatingAnyOrApplyingASet(t *testin
 		})
 		t.Run(run+"/behind with no path", func(t *testing.T) {
 			m, rec := newExtensionMigrator(t, declared,
-				locked, created, history(),
+				migratetest.Locked, migratetest.Created, migratetest.History(),
 				state("1.4", "1.8", true),
 				state("1.1", "1.6", false),
-				unlocked,
+				migratetest.Unlocked,
 			)
 			if e, ok := errors.AsType[*migrate.NoUpdatePathError](fn(m)); !ok || e.Installed != "1.1" || e.Default != "1.6" {
 				t.Errorf("%s = %+v, want a *NoUpdatePathError naming 1.1 and 1.6", run, e)
 			}
-			assertOps(t, rec,
+			migratetest.AssertOps(t, rec,
 				sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 				sqltest.OpQuery, sqltest.OpQuery,
 				sqltest.OpQuery,
@@ -383,10 +384,10 @@ func TestApply_ChecksEveryDeclarationBeforeActivatingAnyOrApplyingASet(t *testin
 		})
 		t.Run(run+"/unavailable", func(t *testing.T) {
 			m, rec := newExtensionMigrator(t, declared,
-				locked, created, history(),
+				migratetest.Locked, migratetest.Created, migratetest.History(),
 				state(nil, "1.8", false),
 				state(nil, nil, false),
-				unlocked,
+				migratetest.Unlocked,
 			)
 			err := fn(m)
 			if !errors.Is(err, migrate.ErrExtensionUnavailable) {
@@ -395,7 +396,7 @@ func TestApply_ChecksEveryDeclarationBeforeActivatingAnyOrApplyingASet(t *testin
 			if e, ok := errors.AsType[*migrate.ExtensionError](err); !ok || e.Extension != "citext" {
 				t.Errorf("%s = %v, want an *ExtensionError naming citext", run, err)
 			}
-			assertOps(t, rec,
+			migratetest.AssertOps(t, rec,
 				sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 				sqltest.OpQuery, sqltest.OpQuery,
 				sqltest.OpQuery,
@@ -406,14 +407,14 @@ func TestApply_ChecksEveryDeclarationBeforeActivatingAnyOrApplyingASet(t *testin
 
 func TestUp_ActivationFailureStopsBeforeTheNextDeclarationAndTheSets(t *testing.T) {
 	m, rec := newExtensionMigrator(t, []migrate.Extension{{Name: "hstore"}, {Name: "pg_trgm"}},
-		locked, created, history(),
+		migratetest.Locked, migratetest.Created, migratetest.History(),
 		state(nil, "1.8", false),
 		state(nil, "1.6", false),
 		failed,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	err := m.Up(context.Background())
-	if !errors.Is(err, errDriver) {
+	if !errors.Is(err, migratetest.ErrDriver) {
 		t.Fatalf("Up = %v, want the engine error", err)
 	}
 	if _, ok := errors.AsType[*sqltest.MappedError](err); !ok {
@@ -422,7 +423,7 @@ func TestUp_ActivationFailureStopsBeforeTheNextDeclarationAndTheSets(t *testing.
 	if e, ok := errors.AsType[*migrate.ExtensionError](err); !ok || e.Extension != "hstore" {
 		t.Errorf("Up = %v, want an *ExtensionError naming hstore", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpQuery, sqltest.OpQuery,
 		sqltest.OpBegin, sqltest.OpExec, sqltest.OpRollback,
@@ -434,17 +435,17 @@ func TestSteps_PositiveActivatesBeforeApplying(t *testing.T) {
 	declared := []migrate.Extension{{Name: "pg_trgm"}}
 	t.Run("Migrator.Steps", func(t *testing.T) {
 		m, rec := newExtensionMigrator(t, declared,
-			locked, created, history(),
+			migratetest.Locked, migratetest.Created, migratetest.History(),
 			state(nil, "1.6", false),
 			ran, ran,
 			ran, rowWritten,
-			unlocked,
+			migratetest.Unlocked,
 		)
 		if err := m.Steps(context.Background(), 1); err != nil {
 			t.Fatalf("Steps: %v", err)
 		}
 		calls := rec.Calls()
-		assertOps(t, rec,
+		migratetest.AssertOps(t, rec,
 			sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 			sqltest.OpQuery,
 			sqltest.OpBegin, sqltest.OpExec, sqltest.OpExec, sqltest.OpCommit,
@@ -455,25 +456,25 @@ func TestSteps_PositiveActivatesBeforeApplying(t *testing.T) {
 			if got := trace(calls[4:8]); !slices.Equal(got, activation("pg_trgm")) {
 				t.Errorf("activation = %q", got)
 			}
-			if calls[9].SQL != set[0].Up {
-				t.Errorf("applied %q after the activation, want %q", calls[9].SQL, set[0].Up)
+			if calls[9].SQL != migratetest.Migrations[0].Up {
+				t.Errorf("applied %q after the activation, want %q", calls[9].SQL, migratetest.Migrations[0].Up)
 			}
 		}
 	})
 	t.Run("Layer.Steps", func(t *testing.T) {
 		m, rec := newExtensionSets(t, []migrate.Set{library, app}, migrate.Options{Extensions: declared},
-			locked, created, history(), created, history(),
+			migratetest.Locked, migratetest.Created, migratetest.History(), migratetest.Created, migratetest.History(),
 			state(nil, "1.6", false),
 			ran, ran,
 			step, rowWritten,
-			unlocked,
+			migratetest.Unlocked,
 		)
 		lib, _ := m.Layer("lib")
 		if err := lib.Steps(context.Background(), 1); err != nil {
 			t.Fatalf("Steps: %v", err)
 		}
 		calls := rec.Calls()
-		assertOps(t, rec,
+		migratetest.AssertOps(t, rec,
 			sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpExec, sqltest.OpQuery,
 			sqltest.OpQuery,
 			sqltest.OpBegin, sqltest.OpExec, sqltest.OpExec, sqltest.OpCommit,
@@ -491,14 +492,14 @@ func TestSteps_PositiveActivatesBeforeApplying(t *testing.T) {
 	})
 	t.Run("refused below pending", func(t *testing.T) {
 		m, rec := newExtensionSets(t, []migrate.Set{library, app}, migrate.Options{Extensions: declared},
-			locked, created, history(), created, history(),
-			unlocked,
+			migratetest.Locked, migratetest.Created, migratetest.History(), migratetest.Created, migratetest.History(),
+			migratetest.Unlocked,
 		)
 		top, _ := m.Layer("app")
 		if err := top.Steps(context.Background(), 1); !errors.Is(err, migrate.ErrBelowPending) {
 			t.Fatalf("Steps = %v, want ErrBelowPending", err)
 		}
-		assertOps(t, rec,
+		migratetest.AssertOps(t, rec,
 			sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery, sqltest.OpExec, sqltest.OpQuery,
 			sqltest.OpQuery,
 		)
@@ -507,18 +508,18 @@ func TestSteps_PositiveActivatesBeforeApplying(t *testing.T) {
 }
 
 func TestUp_UnlockedRunsTheStageWithoutTheLock(t *testing.T) {
-	m, rec := newExtensionSets(t, []migrate.Set{{Name: "app", Migrations: set}}, migrate.Options{
+	m, rec := newExtensionSets(t, []migrate.Set{{Name: "app", Migrations: migratetest.Migrations}}, migrate.Options{
 		Unlocked:   true,
 		Extensions: []migrate.Extension{{Name: "pg_trgm"}},
 	},
-		created, allApplied,
+		migratetest.Created, allApplied,
 		state(nil, "1.6", false),
 		ran, ran,
 	)
 	if err := m.Up(context.Background()); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpQuery,
 		sqltest.OpBegin, sqltest.OpExec, sqltest.OpExec, sqltest.OpCommit,
@@ -535,7 +536,7 @@ func removal(name string) []string {
 func TestUp_RemovesAfterEverySetInDeclaredOrderEachInItsOwnTransaction(t *testing.T) {
 	var logs bytes.Buffer
 	pool, rec := sqltest.Open(t,
-		locked, created, history(), created, history(),
+		migratetest.Locked, migratetest.Created, migratetest.History(), migratetest.Created, migratetest.History(),
 		state("1.6", "1.6", false),
 		ran, rowWritten,
 		ran, rowWritten,
@@ -545,7 +546,7 @@ func TestUp_RemovesAfterEverySetInDeclaredOrderEachInItsOwnTransaction(t *testin
 		state(nil, nil, false),
 		state("0.9", nil, false),
 		ran,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	m, err := migrate.New(sqlate.Wrap(pool, extensionDialect{}), []migrate.Set{library, app}, migrate.Options{
 		Logger: slog.New(slog.NewTextHandler(&logs, nil)),
@@ -613,13 +614,13 @@ func TestUp_RemovesAfterEverySetInDeclaredOrderEachInItsOwnTransaction(t *testin
 
 func TestUp_RemovalFailureNamesTheExtensionAndStopsBeforeTheNextDrop(t *testing.T) {
 	m, rec := newExtensionMigrator(t, []migrate.Extension{{Name: "hstore", Removed: true}, {Name: "citext", Removed: true}},
-		locked, created, allApplied,
+		migratetest.Locked, migratetest.Created, allApplied,
 		state("1.8", "1.8", false),
 		failed,
-		unlocked,
+		migratetest.Unlocked,
 	)
 	err := m.Up(context.Background())
-	if !errors.Is(err, errDriver) {
+	if !errors.Is(err, migratetest.ErrDriver) {
 		t.Fatalf("Up = %v, want the engine error", err)
 	}
 	if _, ok := errors.AsType[*sqltest.MappedError](err); !ok {
@@ -628,7 +629,7 @@ func TestUp_RemovalFailureNamesTheExtensionAndStopsBeforeTheNextDrop(t *testing.
 	if e, ok := errors.AsType[*migrate.ExtensionError](err); !ok || e.Extension != "hstore" {
 		t.Errorf("Up = %v, want an *ExtensionError naming hstore", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpQuery,
 		sqltest.OpBegin, sqltest.OpExec, sqltest.OpRollback,
@@ -642,10 +643,10 @@ func TestUp_RemovalFailureNamesTheExtensionAndStopsBeforeTheNextDrop(t *testing.
 func TestSteps_PositiveRemovesNothing(t *testing.T) {
 	declared := []migrate.Extension{{Name: "old", Removed: true}}
 	responses := []sqltest.Response{
-		locked, created, history(),
+		migratetest.Locked, migratetest.Created, migratetest.History(),
 		ran, rowWritten,
 		rowWritten, ran, rowWritten,
-		unlocked,
+		migratetest.Unlocked,
 	}
 	ops := []sqltest.Op{
 		sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
@@ -654,8 +655,10 @@ func TestSteps_PositiveRemovesNothing(t *testing.T) {
 		sqltest.OpQuery,
 	}
 	runs := map[string]func(*migrate.Migrator) error{
-		"Migrator.Steps": func(m *migrate.Migrator) error { return m.Steps(context.Background(), len(set)) },
-		"Layer.Steps":    func(m *migrate.Migrator) error { return m.Layers()[0].Steps(context.Background(), len(set)) },
+		"Migrator.Steps": func(m *migrate.Migrator) error { return m.Steps(context.Background(), len(migratetest.Migrations)) },
+		"Layer.Steps": func(m *migrate.Migrator) error {
+			return m.Layers()[0].Steps(context.Background(), len(migratetest.Migrations))
+		},
 	}
 	for run, fn := range runs {
 		t.Run(run, func(t *testing.T) {
@@ -663,25 +666,25 @@ func TestSteps_PositiveRemovesNothing(t *testing.T) {
 			if err := fn(m); err != nil {
 				t.Fatalf("%s: %v", run, err)
 			}
-			assertOps(t, rec, ops...)
+			migratetest.AssertOps(t, rec, ops...)
 			assertNoExtensionStatement(t, rec)
 		})
 	}
 }
 
 func TestUp_UnlockedRemovesWithoutTheLock(t *testing.T) {
-	m, rec := newExtensionSets(t, []migrate.Set{{Name: "app", Migrations: set}}, migrate.Options{
+	m, rec := newExtensionSets(t, []migrate.Set{{Name: "app", Migrations: migratetest.Migrations}}, migrate.Options{
 		Unlocked:   true,
 		Extensions: []migrate.Extension{{Name: "old", Removed: true}},
 	},
-		created, allApplied,
+		migratetest.Created, allApplied,
 		state("1.0", "1.0", false),
 		ran,
 	)
 	if err := m.Up(context.Background()); err != nil {
 		t.Fatalf("Up: %v", err)
 	}
-	assertOps(t, rec,
+	migratetest.AssertOps(t, rec,
 		sqltest.OpExec, sqltest.OpQuery,
 		sqltest.OpQuery,
 		sqltest.OpBegin, sqltest.OpExec, sqltest.OpCommit,
@@ -707,12 +710,12 @@ func TestRevertsAndForce_RunNoExtensionStatement(t *testing.T) {
 	}{
 		{
 			"Down", func(m *migrate.Migrator) error { return m.Down(context.Background(), 1) },
-			[]sqltest.Response{locked, created, allApplied, rowWritten, ran, rowWritten, unlocked},
+			[]sqltest.Response{migratetest.Locked, migratetest.Created, allApplied, rowWritten, ran, rowWritten, migratetest.Unlocked},
 			revert,
 		},
 		{
 			"Steps negative", func(m *migrate.Migrator) error { return m.Steps(context.Background(), -1) },
-			[]sqltest.Response{locked, created, allApplied, rowWritten, ran, rowWritten, unlocked},
+			[]sqltest.Response{migratetest.Locked, migratetest.Created, allApplied, rowWritten, ran, rowWritten, migratetest.Unlocked},
 			revert,
 		},
 		{
@@ -722,7 +725,7 @@ func TestRevertsAndForce_RunNoExtensionStatement(t *testing.T) {
 		},
 		{
 			"Reset", func(m *migrate.Migrator) error { return m.Reset(context.Background()) },
-			[]sqltest.Response{locked, created, allApplied, rowWritten, ran, rowWritten, ran, rowWritten, ran, unlocked},
+			[]sqltest.Response{migratetest.Locked, migratetest.Created, allApplied, rowWritten, ran, rowWritten, ran, rowWritten, ran, migratetest.Unlocked},
 			[]sqltest.Op{
 				sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery,
 				sqltest.OpExec, sqltest.OpExec, sqltest.OpExec,
@@ -733,7 +736,7 @@ func TestRevertsAndForce_RunNoExtensionStatement(t *testing.T) {
 		},
 		{
 			"Force", func(m *migrate.Migrator) error { return m.Force(context.Background(), 1) },
-			[]sqltest.Response{locked, created, rowWritten, rowMissing, rowWritten, unlocked},
+			[]sqltest.Response{migratetest.Locked, migratetest.Created, rowWritten, rowMissing, rowWritten, migratetest.Unlocked},
 			[]sqltest.Op{sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpExec, sqltest.OpQuery},
 		},
 	}
@@ -743,7 +746,7 @@ func TestRevertsAndForce_RunNoExtensionStatement(t *testing.T) {
 			if err := c.run(m); err != nil {
 				t.Fatalf("%s: %v", c.name, err)
 			}
-			assertOps(t, rec, c.ops...)
+			migratetest.AssertOps(t, rec, c.ops...)
 			assertNoExtensionStatement(t, rec)
 		})
 	}
@@ -797,7 +800,7 @@ func TestVerify_ClassifiesEachExtensionFault(t *testing.T) {
 			if _, ok := errors.AsType[*migrate.SetError](err); ok {
 				t.Errorf("Verify = %v, an extension fault inside a *SetError", err)
 			}
-			assertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery)
+			migratetest.AssertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery)
 		})
 	}
 }
@@ -814,7 +817,7 @@ func TestVerify_ChecksExtensionsInDeclaredOrderOnThePoolThenTheSets(t *testing.T
 		if err := m.Verify(context.Background()); err != nil {
 			t.Fatalf("Verify = %v", err)
 		}
-		assertOps(t, rec, slices.Repeat([]sqltest.Op{sqltest.OpQuery}, 5)...)
+		migratetest.AssertOps(t, rec, slices.Repeat([]sqltest.Op{sqltest.OpQuery}, 5)...)
 		calls := rec.Calls()
 		for i, e := range declared {
 			if i < len(calls) && (calls[i].SQL != stateQuery || calls[i].Args[0] != e.Name) {
@@ -828,7 +831,7 @@ func TestVerify_ChecksExtensionsInDeclaredOrderOnThePoolThenTheSets(t *testing.T
 			state("1.8", "1.8", false),
 			state(nil, "1.2", false),
 			state("1.6", "1.6", true),
-			exists(true), history([]driver.Value{int64(1), "a", false}),
+			exists(true), migratetest.History([]driver.Value{int64(1), "a", false}),
 		)
 		err := m.Verify(context.Background())
 		if e, ok := errors.AsType[*migrate.SetError](err); !ok || e.Set != "app" || !errors.Is(err, migrate.ErrPending) {
@@ -837,7 +840,7 @@ func TestVerify_ChecksExtensionsInDeclaredOrderOnThePoolThenTheSets(t *testing.T
 		if _, ok := errors.AsType[*migrate.ExtensionError](err); ok {
 			t.Errorf("Verify = %v, a set fault inside an *ExtensionError", err)
 		}
-		assertOps(t, rec, slices.Repeat([]sqltest.Op{sqltest.OpQuery}, 5)...)
+		migratetest.AssertOps(t, rec, slices.Repeat([]sqltest.Op{sqltest.OpQuery}, 5)...)
 		assertNoLock(t, rec)
 	})
 	t.Run("extension fault before a pending set", func(t *testing.T) {
@@ -859,7 +862,7 @@ func TestVerify_ChecksExtensionsInDeclaredOrderOnThePoolThenTheSets(t *testing.T
 		if err := m.Layers()[0].Verify(context.Background()); !errors.Is(err, migrate.ErrPending) {
 			t.Errorf("Layer.Verify = %v, want the set pending", err)
 		}
-		assertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery)
+		migratetest.AssertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery)
 		assertNoLock(t, rec)
 	})
 }
@@ -867,13 +870,13 @@ func TestVerify_ChecksExtensionsInDeclaredOrderOnThePoolThenTheSets(t *testing.T
 func TestVerify_StateFailureNamesTheExtension(t *testing.T) {
 	m, rec := newExtensionMigrator(t, []migrate.Extension{{Name: "hstore"}}, failed)
 	err := m.Verify(context.Background())
-	if !errors.Is(err, errDriver) {
+	if !errors.Is(err, migratetest.ErrDriver) {
 		t.Fatalf("Verify = %v, want the engine error", err)
 	}
 	if e, ok := errors.AsType[*migrate.ExtensionError](err); !ok || e.Extension != "hstore" {
 		t.Errorf("Verify = %v, want an *ExtensionError naming hstore", err)
 	}
-	assertOps(t, rec, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpQuery)
 }
 
 func TestLayerVerifyAndStatus_ReadNoExtension(t *testing.T) {
@@ -887,7 +890,7 @@ func TestLayerVerifyAndStatus_ReadNoExtension(t *testing.T) {
 	if _, err := m.Status(context.Background()); err != nil {
 		t.Errorf("Status = %v", err)
 	}
-	assertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery)
+	migratetest.AssertOps(t, rec, sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery, sqltest.OpQuery)
 	assertNoExtensionStatement(t, rec)
 }
 

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Run go mod tidy across all modules"
+set -e
+for mod in $GO_MODULES; do
+  echo "==> tidy: $mod"
+  (cd "$mod" && go mod tidy)
+done
