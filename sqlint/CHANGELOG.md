@@ -9,10 +9,10 @@ changelog covers this sub-module only; the base module keeps its own.
 
 ### Changed
 
-- The tests sit in `test/` as an external test package. The two that read the `postgres`
-  module's `overlay/keyset.sql` and `sqlint.toml` skip, naming the missing tree, when `postgres`
-  is absent, as in this module's zip; with the tree present, a missing file still fails them.
-  No exported API changes.
+- The tests sit in `test/` as an external test package. The two tests that read the `postgres`
+  module's `overlay/keyset.sql` and `sqlint.toml` skip with a message naming the missing tree when
+  `postgres` is absent, as it is in this module's zip. With the tree present, a missing file
+  still fails them. No exported API changes.
 
 ## [v0.5.0] - 2026-11-24
 

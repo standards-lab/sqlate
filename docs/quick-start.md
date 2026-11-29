@@ -647,7 +647,7 @@ func (s *Store) Replace(ctx context.Context, id string, version int64, t NewTeam
 order, and every call is recorded. Its stub dialect renders `$n` placeholders, so the compiled
 text is the one PostgreSQL receives. The test publishes the `app` namespace itself, from an
 in-memory file system, so the package's tests depend on nothing outside the package. The tests
-sit in `teams/test/`, in the external test package `teams_test`, and drive only what `teams`
+sit in `teams/test/` as the external test package `teams_test`, so they drive only what `teams`
 exports.
 
 `teams/test/patterns_test.go`:

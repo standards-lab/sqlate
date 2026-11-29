@@ -11,16 +11,16 @@ module only; the `postgres` and `sqlint` sub-modules each keep their own.
 
 - Each package's unit tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`); the root package's are in `test/`. `migrate`'s clock-hook tests stay
-  beside its `export_test.go`, and the fixtures both of `migrate`'s test packages use are in the
+  beside its `export_test.go`, and the fixtures `migrate`'s two test packages share are in the
   internal package `internal/migratetest`. No exported API changes.
 - The repository's check runs as step scripts in `scripts/check/` (`go.sh`, `sqlint.sh`,
   `lints.sh`), which `mise run check` runs in turn. Vet, fix, and lint take `-tags integration`,
   so the integration suites always compile.
-- Agent tasks live in `.agent/mise-tasks/`, loaded only by the `agent` profile
-  (`mise.agent.toml`, under `MISE_ENV=agent`): one task per check step, and `test`, `vet`, and
-  `lint`. The person's inline `test`, `vet`, and `lint` go, and `build` builds the sqlint
-  command into the git-ignored `bin/` rather than building each module, which the check's Go
-  step does.
+- Agent tasks live in the agent area, `.agent/mise-tasks/`, which only the `agent` profile
+  (`mise.agent.toml`, under `MISE_ENV=agent`) loads: one task per check step, plus `test`, `vet`,
+  and `lint`, which replace the inline tasks of those names.
+- `build` builds the sqlint command into the git-ignored `bin/`. It no longer builds each module;
+  the check's Go step does.
 
 ## [v0.8.0] - 2026-11-24
 
