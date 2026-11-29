@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run the check's Go step, every gate in every module; gate names as arguments run only those"
+# Runs scripts/check/go.sh, one step of the check.
+set -euo pipefail
+exec scripts/check/go.sh "$@"

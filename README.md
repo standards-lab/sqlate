@@ -128,7 +128,7 @@ The repository is a Go workspace of four modules. Tasks run through
 [mise](https://mise.jdx.dev):
 
 ```sh
-mise run check         # build, vet, format, fix, tidy, unit tier, lint, sqlint, lint-context, lint-references; writes nothing
+mise run check         # build, vet, format, fix, tidy, unit tier, and lint every module (vet, fix, and lint take the integration suites too), then sqlint, lint-context, lint-references; writes nothing
 mise run currency      # report tools, Go, requirements, actions, images, and Dockerfile source ARGs behind their latest, except a held one; writes nothing
 mise run upgrade       # move every pin currency reports to its latest, except a held one: tools, then Go and requirements, actions, images, and Dockerfile source ARGs
 mise run db:up         # build and start the compose PostgreSQL and wait until it is healthy
@@ -136,6 +136,9 @@ mise run db:down       # stop PostgreSQL, keeping its data
 mise run db:reset      # stop PostgreSQL and drop its data
 mise run integration   # run the integration tier of postgres and postgres/pgvector against the running PostgreSQL
 mise run acceptance    # run db:up and integration, then db:reset whatever the result
+mise run build         # build the sqlint command into the git-ignored bin/
+mise run fmt           # format all Go source
+mise run tidy          # run go mod tidy in every module
 ```
 
 `compose.yml` runs PostgreSQL on port 5433, beside a service's own on 5432; `POSTGRES_PORT`

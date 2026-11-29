@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="The one-shot engine proof: db:up, integration, then db:reset regardless of the result, printing the stack's log on failure"
+set -e
+trap 'rc=$?; [ $rc -eq 0 ] || docker compose logs; mise run db:reset; exit $rc' EXIT
+mise run db:up
+mise run integration

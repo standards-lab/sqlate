@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Run the check's vet gate, go vet with the integration tag, in every module"
+# Runs the vet gate of scripts/check/go.sh.
+set -euo pipefail
+exec scripts/check/go.sh vet

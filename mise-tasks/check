@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Build, vet, format, fix, tidy, test the unit tier, and lint every module, vetting, fixing, and linting the integration suites too, then sqlint the repository under the committed go.work, through which it resolves the modules sqlint.toml names, then run lint-context and lint-references, running the step scripts under scripts/check/; writes nothing"
+# The check, as CI runs it: the Go and sqlint steps stop the check at their first failing gate;
+# the lints step then runs both lints, and the check fails if either fails.
+# See architecture/standards/go-elemental/principles/release-and-ci.md
+set -eu
+scripts/check/go.sh
+scripts/check/sqlint.sh
+scripts/check/lints.sh
