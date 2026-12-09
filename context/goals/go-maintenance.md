@@ -6,7 +6,7 @@
 
 ## Tasks
 
-1. [ ] foundations
+1. [x] foundations
 2. [ ] sqlate
 3. [ ] go-core
 4. [ ] go-storage
@@ -32,9 +32,6 @@
   docproc and capstone-mikoshi patch their variants by hand.
 - goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
-- foundations: agent-separation.md allows a profile that holds only tools, named for the
-  `MISE_ENV` that reads it; claude-plugins' `mise.ci.toml` and ai-hosting's `mise.bench.toml`
-  stay.
 - sqlate: a counted page's total comes from a scalar-subquery count left-joined to the page,
   replacing `COUNT(*) OVER ()`; an empty page returns a placeholder row the library skips.
 - sqlate: an empty `Continue` page reports the total; `query.NoTotal` means only `TotalNone`.
@@ -43,5 +40,15 @@
 - sqlate: the live racing-writes proof extends to pages past the last.
 - sqlate: its plan asks whether the base and filters are written twice (`$n` repeated) or once
   through a CTE.
+- foundations: under `MISE_ENV=agent`, `mise config get` without `-f` reads `mise.agent.toml`, so a
+  script that reads a pin names its file with `-f`.
 
 ## Pending edits
+
+- standards-lab · `context/agent-layout.md`: drop the "Second mise profiles" section and the two
+  docs-corpus defects (the `fixtures` note in `email/generated/manifest.json`, and the probe
+  minimums that copy the mise pins).
+- standards-lab · `roadmap/v1.harness.toml`, `layout-lint`: replace "Until the linked note's
+  question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
+  that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
+  tool's `.state/` beside `.agent/state/`.
