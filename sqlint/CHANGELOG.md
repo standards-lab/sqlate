@@ -7,6 +7,8 @@ changelog covers this sub-module only; the base module keeps its own.
 
 ## [Unreleased]
 
+## [v0.5.1] - 2026-12-10
+
 ### Changed
 
 - The tests sit in `test/` as an external test package. The two tests that read the `postgres`
@@ -125,7 +127,8 @@ The first release of the linter, against `github.com/standards-lab/sqlate v0.1.0
 - `cmd/sqlint`, the command: one root argument, findings as `path:line: message`, exit 1 on
   any finding.
 
-[Unreleased]: https://github.com/standards-lab/sqlate/compare/sqlint/v0.5.0...HEAD
+[Unreleased]: https://github.com/standards-lab/sqlate/compare/sqlint/v0.5.1...HEAD
+[v0.5.1]: https://github.com/standards-lab/sqlate/compare/sqlint/v0.5.0...sqlint/v0.5.1
 [v0.5.0]: https://github.com/standards-lab/sqlate/compare/sqlint/v0.4.0...sqlint/v0.5.0
 [v0.4.0]: https://github.com/standards-lab/sqlate/compare/sqlint/v0.3.0...sqlint/v0.4.0
 [v0.3.0]: https://github.com/standards-lab/sqlate/compare/sqlint/v0.2.1...sqlint/v0.3.0
