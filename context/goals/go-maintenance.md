@@ -11,7 +11,7 @@
 3. [x] go-core
 4. [x] go-storage
 5. [x] data-messaging
-6. [ ] libraries-l1
+6. [x] libraries-l1
 7. [ ] libraries-l2
 8. [ ] docproc
 9. [ ] libraries-l3
@@ -41,15 +41,17 @@
 - go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
   hook or a fixed sleep; later Go repositories' event-wait fixes follow it.
 - go-core: tags no release; its consumer-built code is unchanged from v0.15.0.
-- goal: "harness" names agent harnesses only; a container stack's task group names what runs
-  (`blob:`, `db:`).
+- goal: "test harness" and "agent harness" are both allowed, and prose qualifies "harness" where
+  both meanings could apply; a container stack's task group names what runs (`blob:`, `db:`).
 - go-storage: the providers tag after a requirement PR moves them to the new base's tag.
 - data-messaging: `nats.Config` and `nats.QueueConfig` take one credential form: user and
   password, a token, or a creds file; a bare nkey seed and an inline JWT wait for a deployment.
 - data-messaging: a NATS URL carrying credentials keeps working; connect errors name servers as
   `scheme://host:port`, never with userinfo.
-- data-messaging: the "harness" rule covers prose and task names, not Go identifiers;
-  `messagingtest.QueueHarness` keeps its name.
+- libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
+  surrogate escape; go-web-service's task takes it with that upgrade.
+- libraries-l1: go-observability's `Config` gains no field for otelhttp options; a consumer
+  turns on body-size metrics through otelhttp's `OTEL_GO_X_HTTP_METRICS_OPTIN`.
 
 ## Pending edits
 
@@ -85,3 +87,12 @@
 - standards-lab · `context/agent-layout.md`, "Defects": drop the item on `up` and `down` taking no
   group; go-storage's container tasks are now `blob:`, and go-messaging's `db:`, `nats:`, and
   `stack:`.
+- architecture · `standards/go-elemental/principles/tests-and-docs.md`, "Integration toolkits and
+  harness rules": add that "harness" there means a test harness a suite builds on a toolkit; an
+  agent harness is the other meaning, and prose qualifies the word where both could apply.
+- standards-lab · `context/agent-layout.md`, "Defects": add that web-tooling and web-components
+  pin chrome-headless-shell 160.0.8195.19, a Beta build taken as Stable from a stale mise
+  version-list cache; they return to the Stable channel's version (159.0.8154.59 today).
+- standards-lab · `roadmap/go-maintenance.toml`, `go-web-service`: add that it takes go-web-sdk
+  v0.22.0, whose `web.DecodeJSON` answers 400 to a body with invalid UTF-8 or an unpaired
+  surrogate escape.
