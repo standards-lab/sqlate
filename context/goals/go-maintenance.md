@@ -34,8 +34,6 @@
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
 - sqlate: releases `v0.9.0` on the merge commit, then `postgres/v0.10.0` after a second PR moves
   `postgres`' and `postgres/pgvector`'s sqlate requirement to v0.9.0.
-- sqlate: postgres's `TestPatterns_CursorContinuesWithARowValueComparison` checks a substring until
-  that second PR, which restores the exact assertion.
 - sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
   CTE: PostgreSQL materializes a twice-read CTE, and `NOT MATERIALIZED` needs an overlay.
 - sqlate: a reserved `sqlate_row`, non-null on real rows, marks the empty page's placeholder row;
