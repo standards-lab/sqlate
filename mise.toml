@@ -3,9 +3,9 @@
 task.run_auto_install = false
 
 [tools]
-"github:standards-lab/claude-plugins" = { version = "0.25.0", version_prefix = "marathon/v" }
-go = "1.27.4"
-golangci-lint = "2.15.0"
+"github:standards-lab/claude-plugins" = { version = "0.27.0", version_prefix = "marathon/v" }
+go = "1.27.5"
+golangci-lint = "2.16.0"
 jq = "1.8.2"
 "aqua:google/go-containerregistry" = "0.22.1"
 

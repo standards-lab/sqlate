@@ -864,7 +864,7 @@ pgvector copies it to its own `compose/postgres/Dockerfile` and keeps its pins c
 ```dockerfile
 FROM postgres:19.0-alpine
 
-ARG PGVECTOR_VERSION=0.8.7
+ARG PGVECTOR_VERSION=1.0.0
 
 ADD https://github.com/pgvector/pgvector.git#v${PGVECTOR_VERSION} /usr/src/pgvector
 
@@ -904,7 +904,7 @@ layer, so the image grows by only the extension, about 5 MB.
 compares an `ARG <NAME>_VERSION=<v>` whose `ADD` line fetches
 `https://github.com/<owner>/<repo>.git#v${<NAME>_VERSION}` with that repository's highest semver
 tag; it reads tags, not GitHub releases, because pgvector publishes no releases. A trailing `ARG`
-is reported as `compose/postgres/Dockerfile: pgvector/pgvector 0.8.6 -> 0.8.7` and fails
+is reported as `compose/postgres/Dockerfile: pgvector/pgvector 0.8.7 -> 1.0.0` and fails
 currency, and a failed lookup fails it too. Currency ignores every other `ARG`. `mise run upgrade`
 moves both pins to their latest: it rewrites the `FROM` tag and the `ARG`'s value.
 
