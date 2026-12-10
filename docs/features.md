@@ -287,10 +287,10 @@ first page. Both return a `Collection[T]`:
 
 - `Items` is the page's rows.
 - `Total` is the count under the filters. The page's own statement reads it, so it never
-  disagrees with the page. A continued page reports the same total a first page does. `Total`
-  is `NoTotal` (-1) when the request declined the count, and on an empty page after the first
-  or an empty continued page, since no row carries the count and a second statement could
-  contradict the page. An empty first page reports 0.
+  disagrees with the page. A continued page reports the same total a first page does, and an
+  empty page reports it too: a page past the last and an empty continued page carry the count,
+  and an empty first page reports 0. `Total` is `NoTotal` (-1) only when the request declined
+  the count with `TotalNone`.
 - `More` reports whether a further page exists. The read fetches one row past the page's size
   to find out, and never scans that row.
 - `Next` is the cursor that continues past the page's last row. It is empty when `More` is
@@ -307,17 +307,23 @@ parses request text and a value it cannot read is the request's fault. The compo
 depends only on the signature, the directives with the values removed, so the driver's
 prepared-statement cache serves repeated requests.
 
-Under `TotalExact` the read adds `COUNT(*) OVER ()` in an inner layer over the filtered base,
-and applies the keyset predicate, the order, and the paging in an outer layer, so the count
-covers every row the filters keep, not only those past a cursor. The count arrives as a
-trailing column, `sqlate_total`, which the scan never sees; a base may declare no field of that
-name, in any case, and `Project` panics on one. A base that outputs an undeclared column of that
-name is refused when the page is read, as is a page whose last column is not the count. A scan
-that returns without calling `Scan` is an error, since the page's total would go unread, and a
-scan given the wrong number of destinations is told the count of the columns it sees. The window
-reads every filtered row before paging, where the plan under `TotalNone` can stop early along an
-index, so a caller walking a large collection by cursor reads the total once and declines it
-after.
+Under `TotalExact` the read is one statement of two halves. The count is one row,
+`COUNT(*)` over the filtered base. The page is the same filtered base under the keyset
+predicate, with its order and paging inside, so it reads along the order's index and stops at
+the page's end; the keyset predicate narrows the page, never the count, so the count covers
+every row the filters keep, not only those past a cursor. The page is joined beside the count
+with `LEFT JOIN ... ON TRUE` and ordered again outside. The base and the filters are written in
+both halves with the same placeholders, so each value binds once. Every row carries two
+trailing columns the scan never sees: `sqlate_row`, non-null on every real row, and
+`sqlate_total`, the count. An empty page yields one row with every page column null beside the
+count, which the read takes the total from and skips. A base may declare no field of either
+name, and `Project` panics on one. A base that outputs an undeclared column of either name, in
+any case, is refused when the page is read, as is a page whose last two columns are not
+`sqlate_row` then `sqlate_total`, or one with no row at all. A scan that returns without
+calling `Scan` is an error, and a scan given the wrong number of destinations is told the count
+of the columns it sees. The count still reads every filtered row, where the plan under
+`TotalNone` reads only the page, so a caller walking a large collection by cursor reads the
+total once and declines it after.
 
 The key makes the ordering total. After the caller's sorts, the read appends every key field
 the sorts do not name, in header order, so a composite key tie-breaks in the order its header
@@ -361,8 +367,7 @@ each with a cast of its declared type, so a field the base no longer outputs, a 
 the engine does not know, or a type that no longer matches its column fails the same way. A
 second probe prepares one page past a cursor over the key, so the keyset predicate and the
 paging clause, an engine's overlay of either included, are checked at startup too. A third
-probe prepares the same page counted, with the window count beneath the keyset predicate and
-the paging.
+probe prepares the same page counted, the count with the page joined beside it.
 `query.Verify(ctx, session, verifiers...)` runs any number of them and joins their failures;
 startup and any later check call it with the same arguments.
 
@@ -557,9 +562,11 @@ which `Dialect` runs. `LockingDialect` embeds it and implements `sqlate.TryLocke
 `sqlate.Locker`: `Lock`, `TryLock`, and `Unlock` each run one statement on the pinned connection
 (`SELECT lock($1)`, `SELECT try_lock($1)`, `SELECT unlock($1)`), so a test scripts their
 outcomes like any other call; an unlock the script answers false is `ErrLockNotHeld`.
-`WithTotal(response, n)` adds the collection read's trailing count
-column, holding `n`, to a scripted response, so a consumer's suite scripts a counted page
-without naming the column.
+`WithTotal(response, n)` adds the collection read's two trailing
+columns, the row mark holding 1 and the count holding `n`, to a scripted response, so a
+consumer's suite scripts a counted page without naming the columns. An empty response gains the
+one row an empty counted page returns, every column null but the count, so it reads as a page
+with no items and a total of `n`.
 
 ## sqlint: the conventions linter
 
@@ -753,9 +760,10 @@ behind its default is pending until `Up` updates it, that an extension the image
 `Up` before any set, that a removal waits for a set migration to drop the column depending on
 it, that `Reset` leaves an extension installed, and that two concurrent `Up` runs activate an
 extension once. For the total, they prove that a counted page agrees with its total when writes
-commit between the statement and the caller, where a count read as its own statement does not;
-that it agrees under concurrent writers; and that the counted page scans its base once under one
-window while the uncounted page keeps the key's index order. `mise run acceptance` runs them
+commit between the statement and the caller, the page past the last included, by offset and by
+cursor, where a count read as its own statement does not; that it agrees under concurrent
+writers; and that the counted page reads along the key's index under a limit beside one
+aggregate count, with no window, while the uncounted page keeps the key's index order. `mise run acceptance` runs them
 against a compose PostgreSQL and tears it down.
 
 ### pgtest: a test's throwaway database

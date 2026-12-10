@@ -71,11 +71,11 @@ func TestContinue_ContinuesFromThePagesLastItem(t *testing.T) {
 	if len(calls) != 1 {
 		t.Fatalf("ops = %v, want the counted page alone", rec.Ops())
 	}
-	if want := counted(memberBase, "", " WHERE "+keyset, " ORDER BY q.org, q.id OFFSET $3 ROWS FETCH NEXT $4 ROWS ONLY"); calls[0].SQL != want {
+	if want := counted(memberBase, "", keyset, " ORDER BY q.org, q.id", " OFFSET $3 ROWS FETCH NEXT $4 ROWS ONLY"); calls[0].SQL != want {
 		t.Errorf("page sql = %q", calls[0].SQL)
 	}
 	if got.Total != 9 {
-		t.Errorf("total = %d, want the window's 9", got.Total)
+		t.Errorf("total = %d, want the count's 9", got.Total)
 	}
 	if a := calls[0].Args; len(a) != 4 || a[0] != "o" || a[1] != "b" || a[2] != 0 || a[3] != 3 {
 		t.Errorf("page args = %v", a)
@@ -90,7 +90,7 @@ func TestContinue_ADescendingOrderingComparesTheOtherWay(t *testing.T) {
 		t.Fatal(err)
 	}
 	keyset := "(q.org < CAST($1 AS uuid) OR (q.org = CAST($1 AS uuid) AND q.id < CAST($2 AS uuid)))"
-	want := counted(memberBase, "", " WHERE "+keyset, " ORDER BY q.org DESC, q.id DESC OFFSET $3 ROWS FETCH NEXT $4 ROWS ONLY")
+	want := counted(memberBase, "", keyset, " ORDER BY q.org DESC, q.id DESC", " OFFSET $3 ROWS FETCH NEXT $4 ROWS ONLY")
 	if got := rec.Calls()[0].SQL; got != want {
 		t.Errorf("page sql = %q", got)
 	}
@@ -108,8 +108,8 @@ func TestContinue_CursorIsBoundAfterTheRequestsFilters(t *testing.T) {
 	}
 	calls := rec.Calls()
 	keyset := "(q.org > CAST($2 AS uuid) OR (q.org = CAST($2 AS uuid) AND q.id > CAST($3 AS uuid)))"
-	if got := calls[0].SQL; !strings.Contains(got, "q WHERE q.name = CAST($1 AS text)) q WHERE "+keyset) {
-		t.Errorf("page sql = %q", got)
+	if want := counted(memberBase, " WHERE q.name = CAST($1 AS text)", keyset, " ORDER BY q.org, q.id", " OFFSET $4 ROWS FETCH NEXT $5 ROWS ONLY"); calls[0].SQL != want {
+		t.Errorf("page sql = %q", calls[0].SQL)
 	}
 	if a := calls[0].Args; len(a) != 5 || a[0] != "M" || a[1] != "o" || a[2] != "b" || a[3] != 0 || a[4] != 3 {
 		t.Errorf("page args = %v, want the filter, the cursor, then the paging bounds", a)

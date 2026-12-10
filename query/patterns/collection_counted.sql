@@ -1,13 +1,18 @@
 --| tier: standard
 -- The collection read with its exact total, in one statement, so the total
--- and the page read one snapshot. The inner layer is the collection read's
--- derived table under the request's filters; a window gives each row the
--- count of every row under them. The outer layer re-aliases it as q, so the
--- keyset predicate, the order, and the paging say q.<field> as they do over
--- the plain collection read, and a cursor's position narrows the page
--- without narrowing the count. The count is the last output column,
--- sqlate_total, which the library reads and a scan never sees. The slots
--- appear in bind order: the base's parameters, the filters, the keyset
--- predicate, the paging bounds. Every slot is text the library composed
--- from other patterns; request values never enter as text.
-SELECT * FROM (SELECT q.*, COUNT(*) OVER () AS sqlate_total FROM ({{base}}) q{{where}}) q{{after}}{{order}}{{paging}}
+-- and the page read one snapshot. The count is one row, COUNT(*) over the
+-- collection read's derived table under the request's filters. The page is
+-- the same derived table under the same filters and the keyset predicate,
+-- with its order and paging inside, so it reads along the order's index
+-- under a limit; a cursor's position narrows the page without narrowing the
+-- count. The page is LEFT JOINed ON TRUE to the count and ordered again
+-- outside, since a join keeps no order. Each real row carries sqlate_row,
+-- the constant 1; an empty page yields one row of nulls beside the count,
+-- which the library reads and skips. The last two output columns,
+-- sqlate_row and sqlate_total, are the library's and a scan never sees
+-- them. The base and the filters appear in both copies with the same
+-- placeholders, so each value binds once; the slots bind in order: the
+-- base's parameters, the filters, the keyset predicate, the paging bounds.
+-- Every slot is text the library composed from other patterns; request
+-- values never enter as text.
+SELECT q.*, c.sqlate_total FROM (SELECT COUNT(*) AS sqlate_total FROM ({{base}}) q{{where}}) c LEFT JOIN (SELECT q.*, 1 AS sqlate_row FROM ({{base}}) q{{where_after}}{{order}}{{paging}}) q ON TRUE{{order}}

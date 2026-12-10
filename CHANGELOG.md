@@ -16,6 +16,25 @@ module only; the `postgres` and `sqlint` sub-modules each keep their own.
 
 ### Changed
 
+- **Breaking:** `TotalExact` counts with a one-row `COUNT(*)` over the filtered base, with the
+  page joined beside it by `LEFT JOIN ... ON TRUE`, instead of `COUNT(*) OVER ()`. The page
+  applies its keyset predicate, order, and paging inside its own half, so it reads along the
+  order's index under a limit, and the joined rows are ordered again outside. The base and the
+  filters appear in both halves sharing each placeholder, so each value binds once. An empty
+  page past the last, and an empty `Continue` page, now report the total; `NoTotal` means only
+  that the request declined the count with `TotalNone`. The pattern `sql.collection_counted`
+  takes the slots `base`, `where`, `where_after`, `order`, and `paging`, so an overlay of it
+  declaring the former `after` slot is refused.
+- **Breaking:** `sqlate_row` is reserved beside `sqlate_total`. Every real row of a counted page
+  carries it non-null, and an empty page returns one row with every page column null beside the
+  count, which the read skips. A field named `sqlate_row` panics at `Project`; a counted page
+  whose base outputs an undeclared column of that name, in any case, whose last two columns are
+  not `sqlate_row` then `sqlate_total`, or that returns no row, is refused when it is read.
+- **Breaking:** `sqltest.WithTotal` appends both reserved columns, the row mark holding 1 and the
+  count, and gives an empty response the placeholder row, so an empty counted page scripted
+  through it reads as no items with the total.
+- `query.Pattern.Slots` lists each slot once, in the order the slots first appear, since a
+  pattern may repeat a slot.
 - Each package's unit tests sit in its `test/` directory as an external test package
   (`<pkg>/test/*_test.go`); the root package's are in `test/`. `migrate`'s clock-hook tests stay
   beside its `export_test.go`, and the fixtures `migrate`'s two test packages share are in the

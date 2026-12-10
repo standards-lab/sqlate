@@ -155,13 +155,17 @@ func TestLive_TotalAgreesUnderRacingWrites(t *testing.T) {
 
 	d := query.Directives{Sort: byN, Filters: onlyX}
 	for number := 1; ; number++ {
+		before := countX(t, db, table)
 		c, err := items.List(ctx, r, d, query.Page{Number: number, Size: size})
 		if err != nil {
 			t.Fatalf("page %d: %v", number, err)
 		}
 		if len(c.Items) == 0 {
-			if c.Total != query.NoTotal {
-				t.Errorf("page %d past the end: Total = %d, want NoTotal", number, c.Total)
+			if c.Total != before || c.Total > (number-1)*size || c.More || c.Next != "" {
+				t.Errorf("page %d past the end = %+v, want no items, no further page, and the %d rows its statement saw", number, c, before)
+			}
+			if now := countX(t, db, table); now == c.Total {
+				t.Errorf("page %d past the end: the count is still %d; the racer did not land", number, now)
 			}
 			break
 		}
@@ -190,6 +194,27 @@ func TestLive_TotalAgreesUnderRacingWrites(t *testing.T) {
 	}
 	if raced != pages {
 		t.Errorf("%d of %d pages raced a write; the racer did not land between the statement and the caller", raced, pages)
+	}
+
+	n := countX(t, db, table)
+	short, err := items.List(ctx, db, d, query.Page{Number: 1, Size: n - 1})
+	if err != nil || !short.More || short.Next == "" {
+		t.Fatalf("List of all but the last = %+v, %v; want a cursor", short, err)
+	}
+	last := fmt.Sprintf("DELETE FROM %s WHERE id = (SELECT id FROM %[1]s WHERE grp = 'x' ORDER BY n DESC, id DESC LIMIT 1)", table)
+	if _, err := db.ExecContext(ctx, last); err != nil {
+		t.Fatal(err)
+	}
+	before := countX(t, db, table)
+	past, err := items.Continue(ctx, r, d, short.Next, size)
+	if err != nil {
+		t.Fatalf("cursor page past the end: %v", err)
+	}
+	if len(past.Items) != 0 || past.Total != before || past.More || past.Next != "" {
+		t.Errorf("cursor page past the end = %+v, want no items, no further page, and the %d rows its statement saw", past, before)
+	}
+	if now := countX(t, db, table); now == past.Total {
+		t.Errorf("cursor page past the end: the count is still %d; the racer did not land", now)
 	}
 	t.Logf("counted: %d pages, each raced by a write (%d writes), 0 disagreements", pages, r.writes)
 
@@ -297,12 +322,8 @@ func TestLive_TotalAgreesUnderConcurrentWrites(t *testing.T) {
 			t.Errorf("List: %v", err)
 			return 0
 		}
-		empty := query.NoTotal
-		if number == 1 {
-			empty = 0
-		}
-		if len(c.Items) == 0 && c.Total != empty {
-			violate(fmt.Sprintf("empty page %d: Total = %d", number, c.Total))
+		if len(c.Items) == 0 && (c.Total < 0 || c.Total > (number-1)*size || c.More) {
+			violate(fmt.Sprintf("empty page %d: Total = %d, More = %v", number, c.Total, c.More))
 		}
 		if msg := disagreement(c, c.Total, (number-1)*size, size); msg != "" {
 			violate(fmt.Sprintf("page %d: %s", number, msg))
@@ -313,8 +334,8 @@ func TestLive_TotalAgreesUnderConcurrentWrites(t *testing.T) {
 				t.Errorf("Continue: %v", err)
 				return hops
 			}
-			if len(c.Items) == 0 && c.Total != query.NoTotal {
-				violate(fmt.Sprintf("empty Continue page: Total = %d", c.Total))
+			if len(c.Items) == 0 && (c.Total < 0 || c.More) {
+				violate(fmt.Sprintf("empty Continue page: Total = %d, More = %v", c.Total, c.More))
 			}
 			if msg := disagreement(c, c.Total, continuedPageOffset, size); msg != "" {
 				violate("Continue: " + msg)
@@ -438,22 +459,38 @@ func TestLive_TotalPlans(t *testing.T) {
 	if err != nil || len(c.Items) != 20 || c.Total != query.NoTotal {
 		t.Fatalf("uncounted List = %d items, Total %d, %v; want 20 and NoTotal", len(c.Items), c.Total, err)
 	}
-	if !strings.Contains(counted.text, "COUNT(*) OVER ()") || strings.Contains(uncounted.text, "COUNT(*)") {
+	if !strings.Contains(counted.text, "COUNT(*) AS sqlate_total") || strings.Contains(counted.text, "OVER (") || strings.Contains(uncounted.text, "COUNT(*)") {
 		t.Fatalf("the captured texts are not the two modes:\n%s\n%s", counted.text, uncounted.text)
 	}
 
 	plan := explain(t, db, "FORMAT JSON", counted).Plan
-	windows, scans := 0, 0
+	windows, scans, counts, pages := 0, 0, 0, 0
 	walk(plan, func(n planNode) {
-		if n.NodeType == "WindowAgg" {
+		switch n.NodeType {
+		case "WindowAgg":
 			windows++
+		case "Aggregate":
+			walk(n, func(c planNode) {
+				if c.Relation == table {
+					counts++
+				}
+			})
+		case "Limit":
+			indexed, sorted := false, false
+			walk(n, func(c planNode) {
+				indexed = indexed || (c.Relation == table && (c.NodeType == "Index Scan" || c.NodeType == "Index Only Scan"))
+				sorted = sorted || c.NodeType == "Sort" || c.NodeType == "Incremental Sort"
+			})
+			if indexed && !sorted {
+				pages++
+			}
 		}
 		if n.Relation == table {
 			scans++
 		}
 	})
-	if windows != 1 || scans != 1 {
-		t.Errorf("counted plan has %d WindowAgg and %d scans of %s, want one each: %s", windows, scans, table, planShape(plan))
+	if windows != 0 || counts != 1 || pages != 1 || scans != 2 {
+		t.Errorf("counted plan has %d WindowAgg, %d Aggregate counts, %d index-ordered Limit pages, and %d scans of %s; want none, one, one, and two: %s", windows, counts, pages, scans, table, planShape(plan))
 	}
 	t.Logf("TotalExact plan: %s", planShape(plan))
 

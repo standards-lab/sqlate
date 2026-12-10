@@ -3,6 +3,7 @@ package postgres_test
 import (
 	"context"
 	"database/sql/driver"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -55,9 +56,9 @@ func TestPatterns_CursorContinuesWithARowValueComparison(t *testing.T) {
 	if _, err := view.Continue(context.Background(), sqlate.Wrap(pool, postgres.Dialect{}), query.Directives{}, first.Next, 2); err != nil {
 		t.Fatal(err)
 	}
-	want := "SELECT * FROM (SELECT q.*, COUNT(*) OVER () AS sqlate_total FROM (SELECT org, id FROM member) q) q WHERE (q.org, q.id) > (CAST($1 AS uuid), CAST($2 AS uuid)) ORDER BY q.org, q.id OFFSET $3 ROWS FETCH NEXT $4 ROWS ONLY"
-	if got := rec.Calls()[0].SQL; got != want {
-		t.Errorf("page sql = %q", got)
+	want := " q WHERE (q.org, q.id) > (CAST($1 AS uuid), CAST($2 AS uuid)) ORDER BY q.org, q.id OFFSET $3 ROWS FETCH NEXT $4 ROWS ONLY"
+	if got := rec.Calls()[0].SQL; !strings.Contains(got, want) {
+		t.Errorf("page sql = %q, want the row-value predicate before the order and paging: %q", got, want)
 	}
 	if a := rec.Calls()[0].Args; len(a) != 4 || a[0] != "o" || a[1] != "b" {
 		t.Errorf("page args = %v", a)
