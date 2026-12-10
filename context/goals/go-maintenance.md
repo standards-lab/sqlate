@@ -8,7 +8,7 @@
 
 1. [x] foundations
 2. [x] sqlate
-3. [ ] go-core
+3. [x] go-core
 4. [ ] go-storage
 5. [ ] data-messaging
 6. [ ] libraries-l1
@@ -32,14 +32,15 @@
   docproc and capstone-mikoshi patch their variants by hand.
 - goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
-- sqlate: releases `v0.9.0` on the merge commit, then `postgres/v0.10.0` after a second PR moves
-  `postgres`' and `postgres/pgvector`'s sqlate requirement to v0.9.0.
 - sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
   CTE: PostgreSQL materializes a twice-read CTE, and `NOT MATERIALIZED` needs an overlay.
 - sqlate: a reserved `sqlate_row`, non-null on real rows, marks the empty page's placeholder row;
   a nullable key field can't.
 - foundations: under `MISE_ENV=agent`, `mise config get` without `-f` reads `mise.agent.toml`, so a
   script that reads a pin names its file with `-f`.
+- go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
+  hook or a fixed sleep; later Go repositories' event-wait fixes follow it.
+- go-core: tags no release; its consumer-built code is unchanged from v0.15.0.
 
 ## Pending edits
 
@@ -57,3 +58,9 @@
 - standards-lab · `roadmap/go-maintenance.toml`, `sqlate`: replace "a scalar-subquery count" with
   "a one-row count joined to the page", and "the live `text` helper's lost Scan error" with "the
   test helpers' lost Scan errors".
+- standards-lab · `context/agent-layout.md`, "Defects": drop the item on go-core and sqlate
+  waiting on CI inside `[remote] merge`; both now wait through `[remote] checks`.
+- standards-lab · `context/agent-layout.md`, "Defects", the bash 3.2 item: replace "which
+  capstone-mikoshi `web/`'s shell step uses, if Mikoshi supports macOS" with "which the shared
+  `scripts/currency.sh` uses, in sqlate, go-core, and each Go repository that copies it, as does
+  capstone-mikoshi `web/`'s shell step if Mikoshi supports macOS".
