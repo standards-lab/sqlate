@@ -12,13 +12,14 @@
 4. [x] go-storage
 5. [x] data-messaging
 6. [x] libraries-l1
-7. [ ] libraries-l2
-8. [ ] docproc
-9. [ ] libraries-l3
-10. [ ] go-web-service
-11. [ ] webappgen
-12. [ ] capstones
-13. [ ] ai-hosting
+7. [ ] sqlate-requirements
+8. [ ] libraries-l2
+9. [ ] docproc
+10. [ ] libraries-l3
+11. [ ] go-web-service
+12. [ ] webappgen
+13. [ ] capstones
+14. [ ] ai-hosting
 
 ## Decisions
 
@@ -62,16 +63,6 @@
   question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
   that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
   tool's `.state/` beside `.agent/state/`.
-- standards-lab · `roadmap/go-maintenance.toml`, `data-messaging`: replace ", gains a CI
-  integration job, and fixes its `text` helper's lost Scan error" with "and gains a CI integration
-  job" (go-database's helper already reports the error), and replace "Both take sqlate v0.9.0
-  and their currency." with "Both take the shared currency script, sqlate v0.9.0, and their
-  currency."
-- standards-lab · `roadmap/go-maintenance.toml`, `go-web-service`: add that its organization
-  database test, which asserts `COUNT(*) OVER () AS sqlate_total`, changes with sqlate v0.9.0.
-- standards-lab · `roadmap/go-maintenance.toml`, `sqlate`: replace "a scalar-subquery count" with
-  "a one-row count joined to the page", and "the live `text` helper's lost Scan error" with "the
-  test helpers' lost Scan errors".
 - standards-lab · `context/agent-layout.md`, "Defects": drop the item on go-core and sqlate
   waiting on CI inside `[remote] merge`; both now wait through `[remote] checks`.
 - standards-lab · `context/agent-layout.md`, "Defects", the bash 3.2 item: replace "which
@@ -81,9 +72,6 @@
 - architecture · `standards/go-elemental/principles/release-and-ci.md`, "Containers for tests and
   development": "A test-only harness" becomes "A test-only stack", and "A harness's tasks"
   becomes "A stack's tasks".
-- standards-lab · `roadmap/go-maintenance.toml`, `go-storage`: replace "transfermanager's log
-  output goes through the application's logger" with "transfermanager writes nothing to the
-  standard logger".
 - standards-lab · `context/agent-layout.md`, "Defects": drop the item on `up` and `down` taking no
   group; go-storage's container tasks are now `blob:`, and go-messaging's `db:`, `nats:`, and
   `stack:`.
@@ -93,6 +81,3 @@
 - standards-lab · `context/agent-layout.md`, "Defects": add that web-tooling and web-components
   pin chrome-headless-shell 160.0.8195.19, a Beta build taken as Stable from a stale mise
   version-list cache; they return to the Stable channel's version (159.0.8154.59 today).
-- standards-lab · `roadmap/go-maintenance.toml`, `go-web-service`: add that it takes go-web-sdk
-  v0.22.0, whose `web.DecodeJSON` answers 400 to a body with invalid UTF-8 or an unpaired
-  surrogate escape.
