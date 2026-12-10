@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** idle
-- **Task:** none
-- **Branch:** none
+- **State:** building
+- **Task:** libraries-l2
+- **Branch:** libraries-l2
 
 ## Tasks
 
@@ -21,49 +21,123 @@
 13. [ ] capstones
 14. [ ] ai-hosting
 
-## Task brief · sqlate-requirements
+## Task brief · libraries-l2
 
 **Problem**
 
-sqlate's earlier task released `v0.9.0` and `postgres/v0.10.0` but left its sub-modules behind:
-sqlint requires sqlate v0.8.0, and pgvector requires the PostgreSQL dialect v0.9.0, so sqlate's
-currency fails. sqlint's command links sqlate's pattern catalog, so sqlint built where nothing
-selects sqlate v0.9.0 lints against the counted pattern v0.9.0 replaced. sqlint is a tool in every
-later task's repository that runs SQL, so it releases before them.
+sqlate v0.9.0 counts a page's total with a one-row count joined beside the page, so a page past
+the last, and an empty continued page, now report the total. blobfs still expects the old window
+count in its tests, its conformance suite, and its docs. blobfs and go-ai carry the shared currency
+script from before its fix. The two Go templates carry an older script, and their `upgrade` leaves
+action pins behind. go-ai's `infer` integration suite reads the root module's media across the
+module boundary and fails when that directory is absent, where tests-and-docs.md's unit-tier rule
+says it should skip. go-messaging, web-icons, and web-app-sdk trail their currency. None of these
+seven repositories requires another.
 
 **Behaviors**
-1. sqlint requires sqlate v0.9.0, and its check passes. No exported API changes.
-2. sqlint's changelog carries a dated v0.5.1 entry naming the sqlate v0.9.0 requirement, with its
-   "Requires" line and link references comparing `sqlint/v0.5.0` with `sqlint/v0.5.1`.
-3. pgvector requires the PostgreSQL dialect v0.10.0 and, once `sqlint/v0.5.1` releases, sqlint
-   v0.5.1. Its unit and live suites pass. No exported API changes.
-4. pgvector's changelog names those requirements under Unreleased; pgvector tags no release.
-5. sqlate's root changelog preamble names pgvector among the sub-modules that keep their own.
-6. On sqlate's main after the last merge, sqlate's currency exits 0 and its check passes.
+1. go-messaging's PostgreSQL module requires sqlint v0.5.1. Its changelog names the requirement
+   under Unreleased, and go-messaging tags nothing.
+2. blobfs's base module requires sqlate v0.9.0, with no exported API change.
+   - A counted page past the last, and an empty continued page, report the listing's total.
+     `NoTotal` means only that the request declined the count.
+   - The unit tests, the exported conformance suite, and the docs say the same.
+   - The base changelog carries a dated v0.9.0 entry that marks the new total as breaking and has
+     a "Requires" line.
+3. After `v0.9.0` releases, blobfs's PostgreSQL module requires blobfs v0.9.0, sqlate v0.9.0, the
+   PostgreSQL dialect v0.10.0, and sqlint v0.5.1.
+   - Its cost proof expects the key's index scan under a limit beside one aggregate count, with no
+     window.
+   - Its unit and integration suites pass.
+   - Its changelog carries a dated v0.7.0 entry that marks the requirements as breaking.
+4. After `postgres/v0.7.0` releases, blobfs's examples module requires blobfs v0.9.0, its
+   PostgreSQL module v0.7.0, go-storage v0.9.0, azureblob v0.8.0, and sqlate's current releases.
+   The examples still run.
+5. blobfs and go-ai run the shared currency script as sqlate has it, which reports the toolchain
+   line and Go tool modules.
+6. Each Go template's `currency` and `upgrade` run the shared script through `bash`, in its
+   `report` and `upgrade` modes, with an empty `HOLDS` list, and the old upgrade script is gone.
+   - `upgrade` moves the action pins in the template's workflows and in the repository's.
+   - The template's README lists the tasks as they now run.
+   - The template takes its currency: go-core v0.15.0, and go-web-sdk v0.22.0 (web) or go-cli-sdk
+     v0.5.0 (CLI).
+7. Each template's changelog carries a dated entry: v0.18.0 for the web template, v0.5.0 for the
+   CLI template.
+   - Each entry has a "Migrating" note for a generated project that takes the release: the new
+     task modes, the `HOLDS` list, and the removed upgrade script.
+   - The web template's note also names go-web-sdk v0.22.0's 400 from `web.DecodeJSON` on a body
+     with invalid UTF-8 or an unpaired surrogate escape.
+8. go-ai's `infer` takes go-cli-sdk v0.5.0.
+   - Its integration suite's media lookup skips when the root module's media directory is absent,
+     and names that directory. A medium missing while the directory is present still fails.
+   - Its changelog carries a dated v0.4.2 entry. go-ai's base module tags nothing.
+9. web-icons takes its currency. The octicon set stays held at its pin, and web-icons tags nothing.
+10. web-app-sdk takes its currency, and its test server takes go-core v0.15.0 and go-web-sdk
+    v0.22.0. web-app-sdk tags nothing.
+    - go-web-sdk now accepts an upload creation with no type. The upload test showing that a
+      server's problem document keeps every member now gets its 415 from a `Content-Type` that
+      isn't `type/subtype`.
+11. On each repository's main after its last merge, its currency exits 0 (for web-icons, it
+    reports only the held octicon set), and its check passes.
 
 **Test seams**
-- sqlate's check per module with `GOWORK=off`; its acceptance run for pgvector's live suite; its
-  currency command.
+- Each repository's check, with `GOWORK=off` for the Go modules, and its currency command.
+- blobfs's integration run of its PostgreSQL module, against the compose database.
+- web-app-sdk's browser tier, against its test server.
+- go-ai's `infer` integration suite, run once without the root media to show the skip.
 
 **Slices**
-1. Upgrade sqlate: sqlint to sqlate v0.9.0, pgvector to the dialect v0.10.0, both changelogs and
-   the root preamble. Done when currency reports at most pgvector's sqlint item, with the check
-   passing.
-2. Date sqlint's v0.5.1 entry, so SHIP releases `sqlint/v0.5.1` from that merge.
-3. After `sqlint/v0.5.1` releases, a requirement PR moves pgvector to sqlint v0.5.1 and updates
-   its Unreleased entry. Done when currency exits 0 on main with the check passing.
+1. **Upgrade go-messaging:** the PostgreSQL module moves to sqlint v0.5.1, with its Unreleased
+   entry. Done when currency exits 0 and the check passes.
+2. **Upgrade blobfs's base module:**
+   - the fixed shared script, the mise tools, and the action pin;
+   - sqlate v0.9.0 and the text module;
+   - the unit tests, the conformance suite, and the docs on the new total;
+   - the dated v0.9.0 entry.
+
+   SHIP releases `v0.9.0` from this merge. Done when currency reports only the PostgreSQL and
+   examples items that wait on tags, with the check passing.
+3. **blobfs PostgreSQL requirement PR, after `v0.9.0`:** blobfs v0.9.0, sqlate v0.9.0, the dialect
+   v0.10.0, and sqlint v0.5.1; the cost proof without a window; the dated v0.7.0 entry. SHIP
+   releases `postgres/v0.7.0` from this merge. Done when the integration run passes, with the
+   check passing.
+4. **blobfs examples requirement PR, after `postgres/v0.7.0`:** the examples module's
+   requirements. Done when blobfs's currency exits 0 on main, with the check passing.
+5. **Upgrade go-web-sdk-template:** the shared script replaces the old two; the tasks and the
+   README follow; the template runs its new `upgrade`; the dated v0.18.0 entry carries its
+   Migrating note. Done when currency exits 0 and the check passes.
+6. **Upgrade go-cli-sdk-template:** the same changes, with the dated v0.5.0 entry. Done when
+   currency exits 0 and the check passes.
+7. **Upgrade go-ai:** the fixed shared script, the mise tools, `infer`'s go-cli-sdk v0.5.0, the
+   media skip, and `infer`'s dated v0.4.2 entry. Done when currency exits 0, the check passes, and
+   the suite skips with the root media absent.
+8. **Upgrade web-icons.** Done when currency reports only the held octicon set and the check
+   passes.
+9. **Upgrade web-app-sdk:** its currency, the test server's requirements, and the upload test's
+   new trigger. Done when currency exits 0 and the check passes.
 
 **Out of scope**
-
-A pgvector release. Consumers' upgrades, which later tasks take through their currency.
+- Releases of go-messaging, go-ai's base module, web-icons, and web-app-sdk.
+- Copying go-ai's media into `infer`.
+- docinfer's identical fix, which libraries-l3 takes.
+- webappgen's template pin and go-web-service's blobfs upgrade, which their own tasks take.
+- Making the shared script run under bash 3.2.
+- Adopting mise-action's `cache_tasks`.
 
 **Door**
 
-The `sqlint/v0.5.1` tag is one-way; the requirement moves are two-way.
+The tags are one-way, as are the template releases that generated projects port. The requirement
+moves, the scripts, and the test changes are two-way.
 
 **Release**
+- blobfs: `v0.9.0`, `postgres/v0.7.0`
+- go-ai: `tools/infer/v0.4.2`
+- go-web-sdk-template: `template/v0.18.0`
+- go-cli-sdk-template: `template/v0.5.0`
 
-`sqlint/v0.5.1`
+## Progress
+
+slices 0/9 committed · standards — · spec — · editor —
+- slices 3 and 4 (blobfs requirement PRs) run at SHIP, after `v0.9.0` and `postgres/v0.7.0` tag.
 
 ## Decisions
 
@@ -95,6 +169,15 @@ The `sqlint/v0.5.1` tag is one-way; the requirement moves are two-way.
   surrogate escape; go-web-service's task takes it with that upgrade.
 - libraries-l1: go-observability's `Config` gains no field for otelhttp options; a consumer
   turns on body-size metrics through otelhttp's `OTEL_GO_X_HTTP_METRICS_OPTIN`.
+- libraries-l2: an integration suite in a nested module that reads the root module's test data
+  skips when that data is absent and names it; a medium missing while the data is present fails.
+  docinfer's `cmd/docinfer` follows in libraries-l3.
+- libraries-l2: webappgen pins the web template in its source (`TemplatePin`, `v0.17.0`), which
+  currency doesn't report; webappgen's task moves it to `template/v0.18.0` and adapts to the new
+  task modes.
+- libraries-l2: go-web-sdk v0.21.0's upload handler accepts a creation with no `Content-Type`; a
+  test needing a 415 sends one that isn't `type/subtype`. go-web-service's task takes this.
+- libraries-l2: go-web-service's task takes blobfs v0.9.0 and its PostgreSQL module v0.7.0.
 
 ## Pending edits
 
@@ -123,3 +206,12 @@ The `sqlint/v0.5.1` tag is one-way; the requirement moves are two-way.
 - standards-lab · `context/agent-layout.md`, "Defects": add that web-tooling and web-components
   pin chrome-headless-shell 160.0.8195.19, a Beta build taken as Stable from a stale mise
   version-list cache; they return to the Stable channel's version (159.0.8154.59 today).
+- standards-lab · `roadmap/go-maintenance.toml`, the libraries-l2 summary: "go-ai's `tools/infer`
+  tests stop reading test data across modules" becomes "go-ai's `tools/infer` integration suite
+  skips when the root's test data is absent".
+- standards-lab · `roadmap/go-maintenance.toml`, the libraries-l3 summary: the docinfer clause
+  becomes "docinfer's `cmd/docinfer` tests skip when the root's test data is absent".
+- standards-lab · `roadmap/go-maintenance.toml`, the webappgen summary: add "its
+  go-web-sdk-template pin moved to `template/v0.18.0`".
+- standards-lab · `context/agent-layout.md`, "Defects": drop go-ai from the item on test data read
+  across modules; keep docinfer until libraries-l3.
