@@ -154,8 +154,9 @@ reported as held and never moved. `mise.toml` sets `SQLATE_DSN`, whose port foll
 
 The integration tier covers two modules, `postgres` and `postgres/pgvector`, each behind the
 `integration` build tag. `mise run integration` runs both against the running PostgreSQL, and
-`mise run acceptance` starts the compose PostgreSQL, runs both, and drops its data. The tier runs
-on a developer's machine, not in CI.
+`mise run acceptance` starts the compose PostgreSQL, runs both, and drops its data. CI's
+`integration` job runs `mise run acceptance` on every push to `main` and on manual dispatch, not on
+pull requests; a failing run prints the stack's log.
 
 The compose PostgreSQL reports healthy once it accepts TCP connections to the app database. The
 probe goes over TCP, not the socket, because the first start's initialization runs a temporary
