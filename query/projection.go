@@ -244,8 +244,8 @@ func (p Projection[T]) list(ctx context.Context, s sqlate.Session, d Directives,
 	var out []T
 	var last []string
 	more := false
-	for first := true; rows.Next(); first = false {
-		if first && adapter != nil {
+	for rows.Next() {
+		if adapter != nil && !adapter.peeked {
 			marked, err := adapter.peek()
 			if err != nil {
 				return none, mapErr(s, err)

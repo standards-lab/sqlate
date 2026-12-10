@@ -653,9 +653,9 @@ func TestList_TotalIsNoTotalOnlyUnderTotalNone(t *testing.T) {
 	for _, page := range []sqltest.Response{people(0), people(2)} {
 		for number := 1; number <= 3; number++ {
 			db, _ := session(t, sqltest.WithTotal(page, 2), page)
-			counted, err := projection(t).List(ctx, db, query.Directives{}, query.Page{Number: number, Size: 5})
-			if err != nil || counted.Total == query.NoTotal {
-				t.Errorf("%d rows, page %d: TotalExact = %+v, %v; want a total", len(page.Rows), number, counted, err)
+			exact, err := projection(t).List(ctx, db, query.Directives{}, query.Page{Number: number, Size: 5})
+			if err != nil || exact.Total == query.NoTotal {
+				t.Errorf("%d rows, page %d: TotalExact = %+v, %v; want a total", len(page.Rows), number, exact, err)
 			}
 			declined, err := projection(t).List(ctx, db, query.Directives{Total: query.TotalNone}, query.Page{Number: number, Size: 5})
 			if err != nil || declined.Total != query.NoTotal {
