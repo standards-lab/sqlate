@@ -307,7 +307,7 @@ parses request text and a value it cannot read is the request's fault. The compo
 depends only on the signature, the directives with the values removed, so the driver's
 prepared-statement cache serves repeated requests.
 
-UndeUnder `TotalExact` the read is one statement in two halves. The count half is one row,
+Under `TotalExact` the read is one statement in two halves. The count half is one row,
 `COUNT(*)` over the filtered base. The page half is the same filtered base under the keyset
 predicate, with its order and paging inside, so it reads along the order's index and stops at
 the page's end. The keyset predicate narrows only the page, so the count covers every row the
@@ -326,7 +326,7 @@ undeclared column of either name, in any case, a page whose last two columns are
 calling `Scan` is an error, and a scan given the wrong number of destinations is told the count
 of the columns it sees.
 
-key makes the ordering total. After the caller's sorts, the read appends every key field
+The key makes the ordering total. After the caller's sorts, the read appends every key field
 the sorts do not name, in header order, so a composite key tie-breaks in the order its header
 declares. The keyed prefix is the shortest run of sort terms, from the first, that includes
 every key field: those terms order the rows uniquely, and a cursor records the last row's
