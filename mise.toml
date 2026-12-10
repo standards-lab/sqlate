@@ -16,11 +16,11 @@ HOLDS = '''
 '''
 
 [tasks.currency]
-description = "Report every mise tool, Go version, requirement, action pin, image tag, and Dockerfile source ARG behind its latest, a held one with its reason; writes nothing"
+description = "Report every mise tool, Go version, toolchain line, direct and tool requirement, action pin, image tag, and Dockerfile source ARG behind its latest, a held one with its reason; writes nothing"
 run = "scripts/currency.sh report"
 
 [tasks.upgrade]
-description = "Bump the mise tools, then each module's go directive (to the current Go minor, with no toolchain line) and direct requirements, with a tidy, then the action pins, image tags, Dockerfile FROM tags, and Dockerfile source ARGs, to their latest, but a held one; rewrites mise.toml, go.mod, go.sum, the workflows, and the compose files"
+description = "Bump the mise tools, then each module's go directive (to the current Go minor, with no toolchain line) and direct and tool requirements, with a tidy, then the action pins, image tags, Dockerfile FROM tags, and Dockerfile source ARGs, to their latest, but a held one; rewrites mise.toml, go.mod, go.sum, the workflows, and the compose files"
 run = "scripts/currency.sh upgrade"
 
 [tasks.fmt]

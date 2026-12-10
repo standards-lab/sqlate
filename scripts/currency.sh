@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # currency reports, or upgrades, every pin that trails its latest release: the mise tools, each Go
-# module's go directive and direct requirements, the workflows' action pins, the image lines of
-# the compose files and workflows, each compose Dockerfile's FROM tag, and each compose
-# Dockerfile's `ARG <NAME>_VERSION` whose `ADD` fetches a GitHub repository at
-# `v${<NAME>_VERSION}`, compared with that repository's highest semver tag. Both modes run the same
-# scans. report prints one line for each trailing pin, a pin the HOLDS list names as held with its
-# reason, and exits 1 when any it reports is not held; it reads the network and writes nothing.
-# upgrade moves every trailing pin but a held one, printing one line for each. The actions it
-# scans are those of the project root's workflows and, when the repository nests the project in a
-# subdirectory, of the git top-level's. A scan command that fails fails currency.
+# module's go directive, toolchain line (always trailing: its latest is none), and direct and tool
+# requirements, the workflows' action pins, the image lines of the compose files and workflows, each
+# compose Dockerfile's FROM tag, and each compose Dockerfile's `ARG <NAME>_VERSION` whose `ADD`
+# fetches a GitHub repository at `v${<NAME>_VERSION}`, compared with that repository's highest
+# semver tag. Both modes run the same scans. report prints one line for each trailing pin, a pin the
+# HOLDS list names as held with its reason, and exits 1 when any it reports is not held; it reads
+# the network and writes nothing. upgrade moves every trailing pin but a held one, printing one line
+# for each. The actions it scans are those of the project root's workflows and, when the repository
+# nests the project in a subdirectory, of the git top-level's. A scan command that fails fails
+# currency.
 # Run it through `mise run currency` or `mise run upgrade`.
 #
 # usage: scripts/currency.sh <report|upgrade>
@@ -58,9 +59,23 @@ outdated_mise_tools() {
 		jq -r 'to_entries[] | select(.value.bump != null) | "\(.key) \(.value.requested) \(.value.bump)"'
 }
 
+chosen_requirements() {
+	go mod edit -json | jq -r '
+		[.Require // [] | .[].Path] as $required
+		| [.Tool // [] | .[].Path as $tool
+			| [$required[] | select(. as $module | $tool == $module or ($tool | startswith($module + "/")))]
+			| max_by(length) // empty] as $tools
+		| .Require // [] | .[] | select((.Indirect | not) or (.Path | IN($tools[]))) | .Path'
+}
+
 outdated_requirements() {
-	go list -m -u -f \
-		'{{if and (not .Main) (not .Indirect) .Update}}{{.Path}} {{.Version}} {{.Update.Version}}{{end}}' all
+	local chosen modules
+	chosen=$(chosen_requirements) || return
+	if [ -z "$chosen" ]; then
+		return 0
+	fi
+	mapfile -t modules <<<"$chosen"
+	go list -m -u -f '{{if .Update}}{{.Path}} {{.Version}} {{.Update.Version}}{{end}}' "${modules[@]}"
 }
 
 trailing_go_directive() {
@@ -68,6 +83,14 @@ trailing_go_directive() {
 	minor=$(go mod edit -json | jq -r .Go | cut -d. -f1,2) || return
 	if [ "$minor" != "$go_minor" ]; then
 		echo "go $minor $go_minor"
+	fi
+}
+
+trailing_toolchain() {
+	local toolchain
+	toolchain=$(go mod edit -json | jq -r '.Toolchain // empty') || return
+	if [ -n "$toolchain" ]; then
+		echo "toolchain $toolchain none"
 	fi
 }
 
@@ -179,7 +202,7 @@ report_mise_tools() {
 report_go_modules() {
 	local mod scanned name pinned latest
 	for mod in $GO_MODULES; do
-		scanned=$(cd "$mod" && outdated_requirements && trailing_go_directive) || return
+		scanned=$(cd "$mod" && outdated_requirements && trailing_go_directive && trailing_toolchain) || return
 		while read -r name pinned latest; do
 			if [ -n "$name" ]; then trailing "$mod/go.mod" "$name" "$pinned" "$latest"; fi
 		done <<<"$scanned"
@@ -237,12 +260,20 @@ upgrade_mise_tools() {
 upgrade_go_module() {
 	local mod=$1 scanned name pinned latest
 	local requirements=()
+	scanned=$(trailing_toolchain) || return
+	if [ -n "$scanned" ]; then
+		read -r name pinned latest <<<"$scanned"
+		if [ -z "$(held toolchain "$pinned")" ]; then
+			echo "upgrade: $mod/go.mod: toolchain $pinned -> $latest"
+			go mod edit -toolchain=none
+		fi
+	fi
 	scanned=$(trailing_go_directive) || return
 	if [ -n "$scanned" ]; then
 		read -r name pinned latest <<<"$scanned"
 		if [ -z "$(held go "$pinned")" ]; then
 			echo "upgrade: $mod/go.mod: go $pinned -> $latest"
-			go mod edit -go="$go_minor" -toolchain=none
+			go mod edit -go="$go_minor"
 		fi
 	fi
 	scanned=$(outdated_requirements) || return
