@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** building
-- **Task:** libraries-l1
-- **Branch:** libraries-l1
+- **State:** idle
+- **Task:** none
+- **Branch:** none
 
 ## Tasks
 
@@ -11,7 +11,7 @@
 3. [x] go-core
 4. [x] go-storage
 5. [x] data-messaging
-6. [ ] libraries-l1
+6. [x] libraries-l1
 7. [ ] libraries-l2
 8. [ ] docproc
 9. [ ] libraries-l3
@@ -19,80 +19,6 @@
 11. [ ] webappgen
 12. [ ] capstones
 13. [ ] ai-hosting
-
-## Task brief · libraries-l1
-
-**Problem**
-
-go-web-sdk's `web.DecodeJSON` accepts a body that isn't valid UTF-8, or that holds a lone-surrogate
-escape, and quietly replaces the bad text, so a handler works with text the client never sent.
-go-web-sdk, go-observability, and go-cli-sdk trail their currency and run the old currency script,
-which reports every indirect requirement. go-web-sdk still proves "nothing else happens" with
-fixed-time waits, which the goal replaced with `testing/synctest` bubbles. web-foundation trails
-its currency.
-
-**Behaviors**
-1. `web.DecodeJSON` answers 400 to a body with invalid UTF-8, or with a lone-surrogate escape
-   (`\uD800`) in any string. Valid UTF-8 and paired surrogates decode as before; every other v1
-   behavior stays: error text, 413 when the body limit trips, refusal of trailing data. Its godoc
-   and the requests-and-responses page state the refusal; the CHANGELOG marks it Breaking.
-2. go-observability's server metrics follow otelhttp v0.73.0's defaults: no `server.address` or
-   `server.port`, and body-size metrics only when otelhttp's own environment variable turns them
-   on. A Breaking line in its CHANGELOG says so; `Config` gains no field.
-3. go-web-sdk's three "nothing else happens" checks (Shutdown serves nothing more; no keepalive
-   after a stream ends, twice) prove it in `synctest` bubbles with no fixed-time wait; the
-   Shutdown check runs over an in-memory listener.
-4. go-web-sdk, go-observability, and go-cli-sdk run the shared currency script (toolchain line, Go
-   tool modules, direct requirements), each currency task described as sqlate's is.
-5. Each repository's currency is clean, or reports only held items, with its check passing. In
-   web-foundation the only item that may remain is chrome-headless-shell 159 → 160, a stale
-   mise cache report; Chrome for Testing's Stable is still 159.
-
-**Test seams**
-- `web.DecodeJSON` through an `http.Handler` driven by `httptest`.
-- `web.Server` Start/Shutdown and `EventStream` inside `synctest` bubbles.
-- `observability.NewMiddleware` read through an in-test metric reader.
-- Each repository's currency command and check.
-
-**Slices**
-1. go-web-sdk upgrade: the shared currency script and every trailing item in both modules,
-   rate-limit's go-web-sdk requirement included.
-2. go-observability upgrade: the shared currency script and every trailing item in both modules,
-   otelhttp v0.73.0 with its defaults as Behavior 2 says.
-3. go-cli-sdk upgrade: the shared currency script and every trailing item.
-4. web-foundation upgrade: every trailing item except chrome-headless-shell, which stays at
-   159.0.8154.59. Done when currency exits 0 after refreshing mise's cached list, or reports only
-   that item, with the check passing.
-5. DecodeJSON refusal: Behavior 1 with its tests, docs, and CHANGELOG entry.
-6. synctest waits: Behavior 3; if Shutdown can't run over an in-memory listener in a bubble, the
-   builder escalates.
-
-Slices 1–3 are each done when the repository's currency exits 0 or reports only held items, with
-its check passing.
-
-**Out of scope**
-
-Rewording "harness" in go-web-sdk's webtest or README, now allowed. Merged work in other
-repositories. The Chrome 160-as-Stable pins in web-tooling and web-components (a pending defect
-edit). A `Config` field for otelhttp options. Any other change to DecodeJSON's v1 behavior. Any
-web-foundation release.
-
-**Door**
-
-One-way for the six release tags, since a pushed tag reaches consumers; everything else is
-two-way until SHIP.
-
-**Release**
-
-- go-web-sdk `v0.22.0`; then `middleware/rate-limit/v0.6.0` after a requirement PR moves
-  rate-limit to v0.22.0.
-- go-observability `v0.5.0`; then `otlp/v0.5.0` after a requirement PR moves otlp to v0.5.0.
-- go-cli-sdk `v0.5.0`.
-- web-foundation tags nothing.
-
-## Progress
-
-slices 0/6 committed · standards — · spec — · editor —
 
 ## Decisions
 
@@ -122,13 +48,10 @@ slices 0/6 committed · standards — · spec — · editor —
   password, a token, or a creds file; a bare nkey seed and an inline JWT wait for a deployment.
 - data-messaging: a NATS URL carrying credentials keeps working; connect errors name servers as
   `scheme://host:port`, never with userinfo.
-- data-messaging: the "harness" rule covers prose and task names, not Go identifiers;
-  `messagingtest.QueueHarness` keeps its name.
-- libraries-l1: go-observability takes otelhttp v0.73.0's defaults: no `server.address` or
-  `server.port` on server metrics, body-size metrics only through otelhttp's environment
-  variable, and no `Config` field.
-- libraries-l1: `web.DecodeJSON` decodes through `jsontext` with v1's default options and
-  `AllowInvalidUTF8(false)`, refusing invalid UTF-8 and lone surrogates with 400.
+- libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
+  surrogate escape; go-web-service's task takes it with that upgrade.
+- libraries-l1: go-observability's `Config` gains no field for otelhttp options; a consumer
+  turns on body-size metrics through otelhttp's `OTEL_GO_X_HTTP_METRICS_OPTIN`.
 
 ## Pending edits
 
@@ -170,3 +93,6 @@ slices 0/6 committed · standards — · spec — · editor —
 - standards-lab · `context/agent-layout.md`, "Defects": add that web-tooling and web-components
   pin chrome-headless-shell 160.0.8195.19, a Beta build taken as Stable from a stale mise
   version-list cache; they return to the Stable channel's version (159.0.8154.59 today).
+- standards-lab · `roadmap/go-maintenance.toml`, `go-web-service`: add that it takes go-web-sdk
+  v0.22.0, whose `web.DecodeJSON` answers 400 to a body with invalid UTF-8 or an unpaired
+  surrogate escape.
