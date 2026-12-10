@@ -475,7 +475,9 @@ when the database does not offer the extension), and `Pending`. An active declar
 while its extension is missing but offered, or installed behind the default with an update path to
 it; an extension the database does not offer, or one with no update path, is not pending. A
 removed declaration is pending while it is still installed. An extension the database does not
-offer is not an error.
+offer is not an error. `Matched()` reports whether the declaration needs nothing: a removed
+declaration not installed, or an active one installed at a non-empty default. It is the verdict
+`Verify` reaches, so `Verify` passes the extensions exactly when every status is `Matched`.
 
 `Up` and a positive `Steps`, on the migrator or on a layer, activate the declarations. The stage
 runs inside the run's lock, on its pinned connection, or without the lock under `Unlocked`, as

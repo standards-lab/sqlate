@@ -30,8 +30,9 @@
 //   - [Migrator], which runs one or more sets, built by [New] with its
 //     [Options]
 //   - [Extension], one extension declaration, [ExtensionStatus], one
-//     declaration's state, and [ExtensionCatalog], the dialect capability
-//     that supplies the extension statements
+//     declaration's state, with [ExtensionStatus.Matched], whether it
+//     needs nothing, and [ExtensionCatalog], the dialect capability that
+//     supplies the extension statements
 //   - [Set], one migration layer, with [DefaultTable], the history table a
 //     set without one uses
 //   - [Migration], one schema step, and [Files], which reads the file

@@ -7,6 +7,13 @@ module only; the `postgres` and `sqlint` sub-modules each keep their own.
 
 ## [Unreleased]
 
+### Added
+
+- `migrate.ExtensionStatus.Matched()`, whether a declaration needs nothing: a removed declaration
+  whose extension is not installed, or an active one installed at a non-empty default. It shares
+  its predicate with `Verify`, so `Verify` passes the extensions exactly when every status is
+  `Matched`.
+
 ### Changed
 
 - Each package's unit tests sit in its `test/` directory as an external test package
