@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"database/sql/driver"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/standards-lab/sqlate/sqltest"
@@ -182,21 +183,32 @@ func TestOpen_ScriptedErrorSkipsTheShapeCheck(t *testing.T) {
 	}
 }
 
-func TestWithTotal_AppendsTheCountToEveryRowAndLeavesTheResponse(t *testing.T) {
+func TestWithTotal_AppendsTheMarkAndTheCountToEveryRowAndLeavesTheResponse(t *testing.T) {
 	r := sqltest.Response{Columns: []string{"id"}, Rows: [][]driver.Value{{"a"}, {"b"}}}
 	got := sqltest.WithTotal(r, 7)
-	if len(got.Columns) != 2 || got.Columns[0] != "id" {
+	if !slices.Equal(got.Columns, []string{"id", "sqlate_row", "sqlate_total"}) {
 		t.Errorf("columns = %v", got.Columns)
 	}
 	for i, row := range got.Rows {
-		if len(row) != 2 || row[1] != int64(7) {
+		if len(row) != 3 || row[0] != r.Rows[i][0] || row[1] != int64(1) || row[2] != int64(7) {
 			t.Errorf("row %d = %v", i, row)
 		}
 	}
 	if len(r.Columns) != 1 || len(r.Rows[0]) != 1 {
 		t.Errorf("the response was changed: %+v", r)
 	}
-	if empty := sqltest.WithTotal(sqltest.Response{Columns: []string{"id"}}, 0); len(empty.Columns) != 2 || len(empty.Rows) != 0 {
-		t.Errorf("empty = %+v", empty)
+}
+
+func TestWithTotal_GivesAnEmptyResponseThePlaceholderRow(t *testing.T) {
+	r := sqltest.Response{Columns: []string{"id", "name"}}
+	got := sqltest.WithTotal(r, 4)
+	if !slices.Equal(got.Columns, []string{"id", "name", "sqlate_row", "sqlate_total"}) {
+		t.Errorf("columns = %v", got.Columns)
+	}
+	if len(got.Rows) != 1 || !slices.Equal(got.Rows[0], []driver.Value{nil, nil, nil, int64(4)}) {
+		t.Errorf("rows = %v, want one row of nulls beside the count", got.Rows)
+	}
+	if len(r.Columns) != 2 || r.Rows != nil {
+		t.Errorf("the response was changed: %+v", r)
 	}
 }

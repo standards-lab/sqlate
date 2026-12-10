@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -32,8 +33,8 @@ var (
 const Namespace = "sql"
 
 // Pattern is one catalog entry as the inventory reports it: its namespace,
-// name, tier, native note, slots in body order, the alternate slots an
-// overlay may declare instead, and body.
+// name, tier, native note, slots in the order they first appear, each
+// once, the alternate slots an overlay may declare instead, and body.
 type Pattern struct {
 	Namespace string
 	Name      string
@@ -280,7 +281,9 @@ func readLayer(ns string, l layer) (map[string]pattern, error) {
 			continue
 		}
 		for _, m := range slot.FindAllStringSubmatch(p.text, -1) {
-			p.slots = append(p.slots, m[1])
+			if !slices.Contains(p.slots, m[1]) {
+				p.slots = append(p.slots, m[1])
+			}
 		}
 		out[p.name] = p
 	}

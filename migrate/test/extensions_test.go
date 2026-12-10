@@ -158,6 +158,66 @@ func TestExtensions_NoDeclarationsReadsNothing(t *testing.T) {
 	migratetest.AssertOps(t, rec)
 }
 
+var matchClasses = []struct {
+	name    string
+	decl    migrate.Extension
+	state   sqltest.Response
+	matched bool
+}{
+	{"removed, not installed", migrate.Extension{Name: "gone", Removed: true}, state(nil, "1.2", false), true},
+	{"removed, not installed, not offered", migrate.Extension{Name: "gone", Removed: true}, state(nil, nil, false), true},
+	{"removed, installed", migrate.Extension{Name: "old", Removed: true}, state("1.0", "1.0", false), false},
+	{"removed, installed, not offered", migrate.Extension{Name: "old", Removed: true}, state("0.9", nil, false), false},
+	{"at the default", migrate.Extension{Name: "citext"}, state("1.6", "1.6", false), true},
+	{"at the default with a path", migrate.Extension{Name: "citext"}, state("1.6", "1.6", true), true},
+	{"missing", migrate.Extension{Name: "pg_trgm"}, state(nil, "1.6", false), false},
+	{"behind", migrate.Extension{Name: "hstore"}, state("1.4", "1.8", true), false},
+	{"behind with no path", migrate.Extension{Name: "hstore"}, state("1.1", "1.8", false), false},
+	{"newer than the default", migrate.Extension{Name: "hstore"}, state("2.0", "1.8", false), false},
+	{"not offered", migrate.Extension{Name: "vector"}, state(nil, nil, false), false},
+	{"installed, not offered", migrate.Extension{Name: "vector"}, state("0.5", nil, false), false},
+}
+
+func TestExtensionStatus_MatchedExactlyWhenNothingIsDue(t *testing.T) {
+	for _, c := range matchClasses {
+		t.Run(c.name, func(t *testing.T) {
+			m, _ := newExtensionMigrator(t, []migrate.Extension{c.decl}, c.state)
+			got, err := m.Extensions(context.Background())
+			if err != nil || len(got) != 1 {
+				t.Fatalf("Extensions = %v, %v; want one status", got, err)
+			}
+			if got[0].Matched() != c.matched {
+				t.Errorf("%+v.Matched() = %v, want %v", got[0], got[0].Matched(), c.matched)
+			}
+		})
+	}
+}
+
+func TestVerify_PassesExactlyWhenEveryStatusIsMatched(t *testing.T) {
+	for _, c := range matchClasses {
+		t.Run(c.name, func(t *testing.T) {
+			declared := []migrate.Extension{{Name: "first"}, c.decl}
+			atDefault := state("1.0", "1.0", false)
+			m, _ := newExtensionMigrator(t, declared,
+				atDefault, c.state,
+				atDefault, c.state, exists(true), allApplied,
+			)
+			statuses, err := m.Extensions(context.Background())
+			if err != nil {
+				t.Fatalf("Extensions: %v", err)
+			}
+			all := !slices.ContainsFunc(statuses, func(s migrate.ExtensionStatus) bool { return !s.Matched() })
+			err = m.Verify(context.Background())
+			if (err == nil) != all {
+				t.Fatalf("Verify = %v with every status Matched %v", err, all)
+			}
+			if e, ok := errors.AsType[*migrate.ExtensionError](err); !all && (!ok || e.Extension != c.decl.Name) {
+				t.Errorf("Verify = %v, want an *ExtensionError naming %s", err, c.decl.Name)
+			}
+		})
+	}
+}
+
 func TestExtensions_StateFailureNamesTheExtension(t *testing.T) {
 	m, rec := newExtensionMigrator(t, []migrate.Extension{{Name: "hstore"}, {Name: "citext"}},
 		state("1.8", "1.8", false),

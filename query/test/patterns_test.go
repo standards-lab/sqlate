@@ -65,7 +65,7 @@ func TestOverlay_RespellsPagingForAPort(t *testing.T) {
 	}
 	for i, want := range []string{
 		"SELECT * FROM (SELECT id FROM t) q ORDER BY q.id LIMIT $2 OFFSET $1",
-		"SELECT * FROM (SELECT q.*, COUNT(*) OVER () AS sqlate_total FROM (SELECT id FROM t) q) q ORDER BY q.id LIMIT $2 OFFSET $1",
+		"SELECT q.*, c.sqlate_total FROM (SELECT COUNT(*) AS sqlate_total FROM (SELECT id FROM t) q) c LEFT JOIN (SELECT q.*, 1 AS sqlate_row FROM (SELECT id FROM t) q ORDER BY q.id LIMIT $2 OFFSET $1) q ON TRUE ORDER BY q.id",
 	} {
 		c := rec.Calls()[i]
 		if c.SQL != want {

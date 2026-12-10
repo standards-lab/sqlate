@@ -83,7 +83,13 @@ func TestDB_SuccessPassesThrough(t *testing.T) {
 	}
 	defer func() { _ = rows.Close() }()
 	var a string
-	if !rows.Next() || rows.Scan(&a) != nil || a != "x" {
+	if !rows.Next() {
+		t.Fatalf("no row: %v", rows.Err())
+	}
+	if err := rows.Scan(&a); err != nil {
+		t.Fatalf("scan: %v", err)
+	}
+	if a != "x" {
 		t.Errorf("scan = %q", a)
 	}
 }

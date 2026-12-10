@@ -9,6 +9,13 @@ changelog covers this sub-module only; the base module keeps its own.
 
 ### Changed
 
+- **Breaking:** a counted collection page runs sqlate's new counted statement, a one-row
+  aggregate count over the filtered base with the page joined beside it, in place of a window.
+  The tests follow it. The plan proof expects the key's index scan under a limit beside one
+  aggregate count, with no window. The racing-writes proof reads the page past the last by offset
+  and by cursor, and each reports the count its statement saw. The concurrent-writer stress
+  expects an empty page to carry its total. The cursor proof checks that each continued page
+  carries both the row-value predicate and the count.
 - The unit and integration tests of `postgres` and `pgtest` sit in each package's `test/`
   directory as external test packages, the integration ones still behind the `integration` build
   tag; `mise run integration` runs them there. The repository's check vets, fixes, and lints them

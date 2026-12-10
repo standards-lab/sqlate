@@ -44,8 +44,17 @@ func projection(t *testing.T) query.Projection[person] {
 	return catalog().MustCompile(projectionFiles, "sql", sqltest.Dialect{}).Statement("person_view").Project(scanPerson)
 }
 
-func counted(base, where, after, rest string) string {
-	return "SELECT * FROM (SELECT q.*, COUNT(*) OVER () AS sqlate_total FROM (" + base + ") q" + where + ") q" + after + rest
+func counted(base, where, after, order, paging string) string {
+	page := where
+	switch {
+	case after == "":
+	case where == "":
+		page = " WHERE " + after
+	default:
+		page = where + " AND " + after
+	}
+	return "SELECT q.*, c.sqlate_total FROM (SELECT COUNT(*) AS sqlate_total FROM (" + base + ") q" + where + ") c" +
+		" LEFT JOIN (SELECT q.*, 1 AS sqlate_row FROM (" + base + ") q" + page + order + paging + ") q ON TRUE" + order
 }
 
 func people(n int) sqltest.Response {
@@ -72,11 +81,14 @@ func TestList_ComposesOneCountedPageOverTheBase(t *testing.T) {
 	if len(calls) != 1 {
 		t.Fatalf("ops = %v, want the counted page alone", rec.Ops())
 	}
-	if want := counted(base, " WHERE q.age >= CAST($1 AS integer)", "", " ORDER BY q.name DESC, q.id DESC OFFSET $2 ROWS FETCH NEXT $3 ROWS ONLY"); calls[0].SQL != want {
+	if want := counted(base, " WHERE q.age >= CAST($1 AS integer)", "", " ORDER BY q.name DESC, q.id DESC", " OFFSET $2 ROWS FETCH NEXT $3 ROWS ONLY"); calls[0].SQL != want {
 		t.Errorf("page sql = %q", calls[0].SQL)
 	}
 	if a := calls[0].Args; len(a) != 3 || a[0] != "21" || a[1] != 10 || a[2] != 11 {
 		t.Errorf("page args = %v, want the filter value then offset 10, fetch 11", a)
+	}
+	if n := strings.Count(calls[0].SQL, "CAST($1 AS integer)"); n != 2 {
+		t.Errorf("the filter's placeholder appears %d times, want once in the count and once in the page", n)
 	}
 	if rec.RowsLeaked() != 0 || rec.Pending() != 0 {
 		t.Errorf("leaked = %d, pending = %d", rec.RowsLeaked(), rec.Pending())
@@ -110,7 +122,7 @@ func TestList_OperatorLowering(t *testing.T) {
 				t.Fatal(err)
 			}
 			page := rec.Calls()[0]
-			if !strings.HasPrefix(page.SQL, counted(base, " WHERE "+c.want, "", " ORDER BY")) {
+			if page.SQL != counted(base, " WHERE "+c.want, "", " ORDER BY q.id", fmt.Sprintf(" OFFSET $%d ROWS FETCH NEXT $%d ROWS ONLY", len(c.args)+1, len(c.args)+2)) {
 				t.Errorf("sql = %q", page.SQL)
 			}
 			if len(page.Args) != len(c.args)+2 {
@@ -130,14 +142,14 @@ func TestList_KeyIsTheTieBreakerUnlessSortedBy(t *testing.T) {
 	_, _ = p.List(ctx, db, query.Directives{Sort: []query.Sort{{Field: "age"}, {Field: "name", Descending: true}}}, query.Page{Number: 3, Size: 5})
 	_, _ = p.List(ctx, db, query.Directives{Sort: []query.Sort{{Field: "name", Descending: true}}}, query.Page{Number: 1, Size: 5})
 	pages := rec.SQL(sqltest.OpQuery)
-	for i, want := range []string{
-		" ORDER BY q.id OFFSET $1 ROWS FETCH NEXT $2 ROWS ONLY",
-		" ORDER BY q.id DESC OFFSET $1 ROWS FETCH NEXT $2 ROWS ONLY",
-		" ORDER BY q.age, q.name DESC, q.id OFFSET $1 ROWS FETCH NEXT $2 ROWS ONLY",
-		" ORDER BY q.name DESC, q.id DESC OFFSET $1 ROWS FETCH NEXT $2 ROWS ONLY",
+	for i, order := range []string{
+		" ORDER BY q.id",
+		" ORDER BY q.id DESC",
+		" ORDER BY q.age, q.name DESC, q.id",
+		" ORDER BY q.name DESC, q.id DESC",
 	} {
-		if got := pages[i]; !strings.HasSuffix(got, want) {
-			t.Errorf("page %d = %q, want suffix %q", i, got, want)
+		if want := counted(base, "", "", order, " OFFSET $1 ROWS FETCH NEXT $2 ROWS ONLY"); pages[i] != want {
+			t.Errorf("page %d = %q, want %q", i, pages[i], want)
 		}
 	}
 	if a := rec.Calls()[2].Args; a[0] != 10 || a[1] != 6 {
@@ -249,7 +261,7 @@ func TestVerify_ProbesEveryContractField(t *testing.T) {
 	}
 	fields := "SELECT q.id, q.name, q.age FROM (" + base + ") q WHERE q.id = CAST(NULL AS uuid) AND q.name = CAST(NULL AS text) AND q.age = CAST(NULL AS integer)"
 	cursor := "SELECT * FROM (" + base + ") q WHERE (q.id > CAST($1 AS uuid)) ORDER BY q.id OFFSET $2 ROWS FETCH NEXT $3 ROWS ONLY"
-	countedCursor := counted(base, "", " WHERE (q.id > CAST($1 AS uuid))", " ORDER BY q.id OFFSET $2 ROWS FETCH NEXT $3 ROWS ONLY")
+	countedCursor := counted(base, "", "(q.id > CAST($1 AS uuid))", " ORDER BY q.id", " OFFSET $2 ROWS FETCH NEXT $3 ROWS ONLY")
 	if got := rec.SQL(sqltest.OpPrepare); len(got) != 3 || got[0] != fields || got[1] != cursor || got[2] != countedCursor {
 		t.Errorf("probes = %q", got)
 	}
@@ -267,12 +279,12 @@ func TestVerify_ProbesEveryContractField(t *testing.T) {
 		t.Errorf("Verify = %v, want the cursor page named", err)
 	}
 	rec.FailPrepare = func(q string) error {
-		if strings.Contains(q, "OVER ()") {
-			return errors.New("window functions are not allowed here")
+		if strings.Contains(q, "COUNT(*) AS sqlate_total") {
+			return errors.New("aggregate functions are not allowed here")
 		}
 		return nil
 	}
-	if err := projection(t).Verify(context.Background(), db); err == nil || !strings.Contains(err.Error(), "person_view: counted cursor page: ") || !strings.Contains(err.Error(), "window functions") {
+	if err := projection(t).Verify(context.Background(), db); err == nil || !strings.Contains(err.Error(), "person_view: counted cursor page: ") || !strings.Contains(err.Error(), "aggregate functions") {
 		t.Errorf("Verify = %v, want the counted cursor page named", err)
 	}
 }
@@ -292,17 +304,24 @@ func TestProject_RequiresAContractAndNoExpandedParameter(t *testing.T) {
 	stmts.Statement("with_param").Project(scanPerson)
 }
 
-func TestProject_RefusesTheReservedTotalName(t *testing.T) {
-	stmts := catalog().MustCompile(fstest.MapFS{
-		"sql/v.sql": {Data: []byte("--| tier: standard\n--| key: id\n--| field: id uuid\n--| field: sqlate_total integer\nSELECT id, 1 AS sqlate_total FROM t")},
-	}, "sql", sqltest.Dialect{})
-	defer func() {
-		r := recover()
-		if msg, _ := r.(string); !strings.Contains(msg, `v: field "sqlate_total" is the name the library reserves`) {
-			t.Errorf("Project with a field sqlate_total: recover = %v", r)
-		}
-	}()
-	stmts.Statement("v").Project(query.Scalar[string])
+func TestProject_RefusesTheReservedNames(t *testing.T) {
+	for name, role := range map[string]string{
+		"sqlate_total": "the page's total",
+		"sqlate_row":   "marking the page's rows",
+	} {
+		stmts := catalog().MustCompile(fstest.MapFS{
+			"sql/v.sql": {Data: []byte("--| tier: standard\n--| key: id\n--| field: id uuid\n--| field: " + name + " integer\nSELECT id, 1 AS " + name + " FROM t")},
+		}, "sql", sqltest.Dialect{})
+		func() {
+			defer func() {
+				r := recover()
+				if msg, _ := r.(string); !strings.Contains(msg, fmt.Sprintf("v: field %q is the name the library reserves for %s", name, role)) {
+					t.Errorf("Project with a field %s: recover = %v", name, r)
+				}
+			}()
+			stmts.Statement("v").Project(query.Scalar[string])
+		}()
+	}
 }
 
 func tenantView(t *testing.T, name string) query.Projection[string] {
@@ -328,11 +347,14 @@ func TestList_BindsTheBasesOwnParametersBeforeTheRequests(t *testing.T) {
 	}
 	tenant := "SELECT id FROM t WHERE tenant = $1"
 	calls := rec.Calls()
-	if want := counted(tenant, " WHERE q.id = CAST($2 AS uuid)", "", " ORDER BY q.id OFFSET $3 ROWS FETCH NEXT $4 ROWS ONLY"); calls[0].SQL != want {
+	if want := counted(tenant, " WHERE q.id = CAST($2 AS uuid)", "", " ORDER BY q.id", " OFFSET $3 ROWS FETCH NEXT $4 ROWS ONLY"); calls[0].SQL != want {
 		t.Errorf("page sql = %q", calls[0].SQL)
 	}
 	if a := calls[0].Args; len(a) != 4 || a[0] != "t1" || a[1] != "a" || a[2] != 0 || a[3] != 6 {
 		t.Errorf("page args = %v, want the base's value, the filter's, then the paging bounds", a)
+	}
+	if n := strings.Count(calls[0].SQL, "tenant = $1"); n != 2 {
+		t.Errorf("the base's placeholder appears %d times, want once in the count and once in the page", n)
 	}
 
 	view := tenantView(t, "tenant_member")
@@ -349,7 +371,7 @@ func TestList_BindsTheBasesOwnParametersBeforeTheRequests(t *testing.T) {
 	}
 	members := "SELECT id FROM member WHERE tenant = $1"
 	c := rec.Calls()[0]
-	if want := counted(members, " WHERE q.id <> CAST($2 AS uuid)", " WHERE (q.id > CAST($3 AS uuid))", " ORDER BY q.id OFFSET $4 ROWS FETCH NEXT $5 ROWS ONLY"); c.SQL != want {
+	if want := counted(members, " WHERE q.id <> CAST($2 AS uuid)", "(q.id > CAST($3 AS uuid))", " ORDER BY q.id", " OFFSET $4 ROWS FETCH NEXT $5 ROWS ONLY"); c.SQL != want {
 		t.Errorf("continued sql = %q", c.SQL)
 	}
 	if a := c.Args; len(a) != 5 || a[0] != "t1" || a[1] != "z" || a[2] != "a" || a[3] != 0 || a[4] != 2 {
@@ -501,9 +523,24 @@ func TestList_RefusesACountedPageWithoutItsTotalColumnLast(t *testing.T) {
 			want: `query: person_view: a counted page's last column is "age", not sqlate_total`,
 		},
 		{
-			name: "base outputs the name",
+			name: "no row mark",
+			page: sqltest.Response{Columns: []string{"id", "name", "age", "sqlate_total"}, Rows: [][]driver.Value{{"a", "P", int64(20), int64(1)}}},
+			want: `query: person_view: a counted page's next-to-last column is "age", not sqlate_row`,
+		},
+		{
+			name: "the count alone",
+			page: sqltest.Response{Columns: []string{"sqlate_total"}, Rows: [][]driver.Value{{int64(1)}}},
+			want: `query: person_view: a counted page's next-to-last column is "", not sqlate_row`,
+		},
+		{
+			name: "base outputs the total's name",
 			page: sqltest.WithTotal(sqltest.Response{Columns: []string{"id", "name", "age", "SQLATE_TOTAL"}, Rows: [][]driver.Value{{"a", "P", int64(20), int64(5)}}}, 1),
 			want: "query: person_view: the base outputs a column named sqlate_total, which the library reserves",
+		},
+		{
+			name: "base outputs the row mark's name",
+			page: sqltest.WithTotal(sqltest.Response{Columns: []string{"id", "name", "age", "Sqlate_Row"}, Rows: [][]driver.Value{{"a", "P", int64(20), int64(5)}}}, 1),
+			want: "query: person_view: the base outputs a column named sqlate_row, which the library reserves",
 		},
 	}
 	for _, c := range cases {
@@ -558,7 +595,7 @@ func TestList_AScanThatDoesNotReadItsRowIsAnError(t *testing.T) {
 	}
 }
 
-func TestList_AnEmptyPageCarriesATotalOnlyOnTheFirstPage(t *testing.T) {
+func TestList_AnEmptyCountedPageCarriesTheTotal(t *testing.T) {
 	p := projection(t)
 	ctx := context.Background()
 	db, _ := session(t, sqltest.WithTotal(people(0), 0))
@@ -566,16 +603,65 @@ func TestList_AnEmptyPageCarriesATotalOnlyOnTheFirstPage(t *testing.T) {
 	if err != nil || got.Total != 0 || len(got.Items) != 0 || got.More {
 		t.Errorf("empty first page = %+v, %v; want total 0", got, err)
 	}
-	db, _ = session(t, sqltest.WithTotal(people(0), 0))
+	db, rec := session(t, sqltest.WithTotal(people(0), 7))
 	got, err = p.List(ctx, db, query.Directives{}, query.Page{Number: 3, Size: 5})
-	if err != nil || got.Total != query.NoTotal || len(got.Items) != 0 || got.More {
-		t.Errorf("page past the end = %+v, %v; want NoTotal", got, err)
+	if err != nil || got.Total != 7 || len(got.Items) != 0 || got.More || got.Next != "" {
+		t.Errorf("page past the end = %+v, %v; want no items of 7", got, err)
+	}
+	if rec.RowsLeaked() != 0 {
+		t.Error("the page past the end leaked its row set")
 	}
 	c := issue(t, nil)
-	db, _ = session(t, sqltest.WithTotal(members(), 0))
+	db, _ = session(t, sqltest.WithTotal(members(), 4))
 	continued, err := memberView(t).Continue(ctx, db, query.Directives{}, c, 2)
-	if err != nil || continued.Total != query.NoTotal || len(continued.Items) != 0 || continued.More {
-		t.Errorf("empty continued page = %+v, %v; want NoTotal", continued, err)
+	if err != nil || continued.Total != 4 || len(continued.Items) != 0 || continued.More || continued.Next != "" {
+		t.Errorf("empty continued page = %+v, %v; want no items of 4", continued, err)
+	}
+}
+
+func TestList_SkipsTheEmptyPagesPlaceholderRowUnscanned(t *testing.T) {
+	scanned := 0
+	scan := func(rows query.Row) (person, error) {
+		scanned++
+		return scanPerson(rows)
+	}
+	view := catalog().MustCompile(projectionFiles, "sql", sqltest.Dialect{}).Statement("person_view").Project(scan)
+	placeholder := sqltest.Response{
+		Columns: []string{"id", "name", "age", "sqlate_row", "sqlate_total"},
+		Rows:    [][]driver.Value{{nil, nil, nil, nil, int64(3)}},
+	}
+	db, _ := session(t, placeholder)
+	got, err := view.List(context.Background(), db, query.Directives{}, query.Page{Number: 2, Size: 5})
+	if err != nil || got.Total != 3 || len(got.Items) != 0 || got.More {
+		t.Errorf("List over the placeholder row = %+v, %v; want no items of 3", got, err)
+	}
+	if scanned != 0 {
+		t.Errorf("the scan ran %d times over the placeholder row", scanned)
+	}
+}
+
+func TestList_ACountedPageWithNoRowIsAnError(t *testing.T) {
+	db, _ := session(t, sqltest.Response{Columns: []string{"id", "name", "age", "sqlate_row", "sqlate_total"}})
+	_, err := projection(t).List(context.Background(), db, query.Directives{}, query.Page{Number: 1, Size: 5})
+	if want := "query: person_view: a counted page returned no row, so its total is unread"; err == nil || err.Error() != want {
+		t.Errorf("err = %v, want %q", err, want)
+	}
+}
+
+func TestList_TotalIsNoTotalOnlyUnderTotalNone(t *testing.T) {
+	ctx := context.Background()
+	for _, page := range []sqltest.Response{people(0), people(2)} {
+		for number := 1; number <= 3; number++ {
+			db, _ := session(t, sqltest.WithTotal(page, 2), page)
+			exact, err := projection(t).List(ctx, db, query.Directives{}, query.Page{Number: number, Size: 5})
+			if err != nil || exact.Total == query.NoTotal {
+				t.Errorf("%d rows, page %d: TotalExact = %+v, %v; want a total", len(page.Rows), number, exact, err)
+			}
+			declined, err := projection(t).List(ctx, db, query.Directives{Total: query.TotalNone}, query.Page{Number: number, Size: 5})
+			if err != nil || declined.Total != query.NoTotal {
+				t.Errorf("%d rows, page %d: TotalNone = %+v, %v; want NoTotal", len(page.Rows), number, declined, err)
+			}
+		}
 	}
 }
 
@@ -594,14 +680,8 @@ func TestList_TheTotalAgreesWithThePage(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if got.Total == query.NoTotal {
-				if len(got.Items) != 0 || number == 1 {
-					t.Errorf("n=%d page %d: no total over %+v", n, number, got)
-				}
-				continue
-			}
 			end := offset + len(got.Items)
-			if got.Total != n || end > got.Total || got.More != (end < got.Total) {
+			if got.Total != n || (len(got.Items) > 0 && end > got.Total) || got.More != (end < got.Total) {
 				t.Errorf("n=%d page %d: %+v disagrees with its total", n, number, got)
 			}
 		}

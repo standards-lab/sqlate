@@ -1,7 +1,7 @@
 # See README.md
 FROM postgres:19.0-alpine
 
-ARG PGVECTOR_VERSION=0.8.7
+ARG PGVECTOR_VERSION=1.0.0
 
 ADD https://github.com/pgvector/pgvector.git#v${PGVECTOR_VERSION} /usr/src/pgvector
 

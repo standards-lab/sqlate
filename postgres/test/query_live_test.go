@@ -75,8 +75,8 @@ func TestLive_ProjectionAndGuard(t *testing.T) {
 	c, err = view.List(ctx, db, query.Directives{
 		Filters: []query.Filter{{Field: "at", Op: query.OpLt, Value: "2026-02-01T00:00:00Z"}, {Field: "name", Op: query.OpIn, Value: []any{"a", "b", "c"}}},
 	}, query.Page{Number: 2, Size: 2})
-	if err != nil || c.Total != query.NoTotal || len(c.Items) != 0 || c.More {
-		t.Fatalf("page past the end: List = %+v, %v; want no items and NoTotal", c, err)
+	if err != nil || c.Total != 1 || len(c.Items) != 0 || c.More {
+		t.Fatalf("page past the end: List = %+v, %v; want no items of 1", c, err)
 	}
 
 	for _, f := range []query.Filter{
@@ -192,12 +192,12 @@ func TestLive_CursorPagingThroughTheOverlay(t *testing.T) {
 	const rowValue = "(q.grp, q.id) > (CAST($1 AS text), CAST($2 AS uuid))"
 	continued := 0
 	for _, q := range rec.queries {
-		if strings.Contains(q, rowValue) && strings.Contains(q, "COUNT(*) OVER ()") {
+		if strings.Contains(q, rowValue) && strings.Contains(q, "COUNT(*) AS sqlate_total") {
 			continued++
 		}
 	}
 	if continued != 2 {
-		t.Errorf("%d queries carried the row-value keyset predicate and the window count, want 2 (pages 2 and 3):\n%s", continued, strings.Join(rec.queries, "\n"))
+		t.Errorf("%d queries carried the row-value keyset predicate and the count, want 2 (pages 2 and 3):\n%s", continued, strings.Join(rec.queries, "\n"))
 	}
 
 	desc := []query.Sort{{Field: "grp", Descending: true}}
@@ -404,8 +404,11 @@ func TestLive_ScanReturnsTimesInUTC(t *testing.T) {
 		t.Fatal(err)
 	}
 	var raw time.Time
-	if !rows.Next() || rows.Scan(&raw) != nil {
+	if !rows.Next() {
 		t.Fatalf("the driver read no row: %v", rows.Err())
+	}
+	if err := rows.Scan(&raw); err != nil {
+		t.Fatalf("the driver's scan: %v", err)
 	}
 	_ = rows.Close()
 	if raw.Location() == time.UTC || !raw.Equal(want[1]) {

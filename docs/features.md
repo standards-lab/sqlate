@@ -287,10 +287,10 @@ first page. Both return a `Collection[T]`:
 
 - `Items` is the page's rows.
 - `Total` is the count under the filters. The page's own statement reads it, so it never
-  disagrees with the page. A continued page reports the same total a first page does. `Total`
-  is `NoTotal` (-1) when the request declined the count, and on an empty page after the first
-  or an empty continued page, since no row carries the count and a second statement could
-  contradict the page. An empty first page reports 0.
+  disagrees with the page. A continued page reports the same total a first page does. An empty
+  page reports it too: a page past the last and an empty continued page carry the count, and an
+  empty first page reports 0. `Total` is `NoTotal` (-1) only when the request declined the count
+  with `TotalNone`.
 - `More` reports whether a further page exists. The read fetches one row past the page's size
   to find out, and never scans that row.
 - `Next` is the cursor that continues past the page's last row. It is empty when `More` is
@@ -307,19 +307,26 @@ parses request text and a value it cannot read is the request's fault. The compo
 depends only on the signature, the directives with the values removed, so the driver's
 prepared-statement cache serves repeated requests.
 
-Under `TotalExact` the read adds `COUNT(*) OVER ()` in an inner layer over the filtered base,
-and applies the keyset predicate, the order, and the paging in an outer layer, so the count
-covers every row the filters keep, not only those past a cursor. The count arrives as a
-trailing column, `sqlate_total`, which the scan never sees; a base may declare no field of that
-name, in any case, and `Project` panics on one. A base that outputs an undeclared column of that
-name is refused when the page is read, as is a page whose last column is not the count. A scan
-that returns without calling `Scan` is an error, since the page's total would go unread, and a
-scan given the wrong number of destinations is told the count of the columns it sees. The window
-reads every filtered row before paging, where the plan under `TotalNone` can stop early along an
-index, so a caller walking a large collection by cursor reads the total once and declines it
-after.
+UndeUnder `TotalExact` the read is one statement in two halves. The count half is one row,
+`COUNT(*)` over the filtered base. The page half is the same filtered base under the keyset
+predicate, with its order and paging inside, so it reads along the order's index and stops at
+the page's end. The keyset predicate narrows only the page, so the count covers every row the
+filters keep, not only those past a cursor. The statement joins the page to the count with
+`LEFT JOIN ... ON TRUE` and orders the joined rows again outside. Both halves repeat the base
+and the filters with the same placeholders, so each value binds once. The count still reads
+every filtered row, where the plan under `TotalNone` reads only the page, so a caller walking a
+large collection by cursor reads the total once and declines it after.
 
-The key makes the ordering total. After the caller's sorts, the read appends every key field
+Every row carries two trailing columns the scan never sees: `sqlate_row`, non-null on every
+real row, and `sqlate_total`, the count. An empty page yields one row with every page column
+null beside the count; the read takes the total from that row and skips it. A base may declare
+no field of either name, and `Project` panics on one. The read refuses a base that outputs an
+undeclared column of either name, in any case, a page whose last two columns are not
+`sqlate_row` then `sqlate_total`, and a page with no row at all. A scan that returns without
+calling `Scan` is an error, and a scan given the wrong number of destinations is told the count
+of the columns it sees.
+
+key makes the ordering total. After the caller's sorts, the read appends every key field
 the sorts do not name, in header order, so a composite key tie-breaks in the order its header
 declares. The keyed prefix is the shortest run of sort terms, from the first, that includes
 every key field: those terms order the rows uniquely, and a cursor records the last row's
@@ -361,8 +368,7 @@ each with a cast of its declared type, so a field the base no longer outputs, a 
 the engine does not know, or a type that no longer matches its column fails the same way. A
 second probe prepares one page past a cursor over the key, so the keyset predicate and the
 paging clause, an engine's overlay of either included, are checked at startup too. A third
-probe prepares the same page counted, with the window count beneath the keyset predicate and
-the paging.
+probe prepares the same page counted, the count with the page joined beside it.
 `query.Verify(ctx, session, verifiers...)` runs any number of them and joins their failures;
 startup and any later check call it with the same arguments.
 
@@ -475,7 +481,9 @@ when the database does not offer the extension), and `Pending`. An active declar
 while its extension is missing but offered, or installed behind the default with an update path to
 it; an extension the database does not offer, or one with no update path, is not pending. A
 removed declaration is pending while it is still installed. An extension the database does not
-offer is not an error.
+offer is not an error. `Matched()` reports whether the declaration needs nothing: a removed
+declaration not installed, or an active one installed at a non-empty default. It is the verdict
+`Verify` reaches, so `Verify` passes the extensions exactly when every status is `Matched`.
 
 `Up` and a positive `Steps`, on the migrator or on a layer, activate the declarations. The stage
 runs inside the run's lock, on its pinned connection, or without the lock under `Unlocked`, as
@@ -555,9 +563,10 @@ which `Dialect` runs. `LockingDialect` embeds it and implements `sqlate.TryLocke
 `sqlate.Locker`: `Lock`, `TryLock`, and `Unlock` each run one statement on the pinned connection
 (`SELECT lock($1)`, `SELECT try_lock($1)`, `SELECT unlock($1)`), so a test scripts their
 outcomes like any other call; an unlock the script answers false is `ErrLockNotHeld`.
-`WithTotal(response, n)` adds the collection read's trailing count
-column, holding `n`, to a scripted response, so a consumer's suite scripts a counted page
-without naming the column.
+`WithTotal(response, n)` adds the collection read's two trailing columns, the row mark holding 1
+and the count holding `n`, to a scripted response, so a consumer's suite scripts a counted page
+without naming the columns. An empty response gains the one row an empty counted page returns,
+every column null but the count, so it reads as a page with no items and a total of `n`.
 
 ## sqlint: the conventions linter
 
@@ -751,10 +760,12 @@ behind its default is pending until `Up` updates it, that an extension the image
 `Up` before any set, that a removal waits for a set migration to drop the column depending on
 it, that `Reset` leaves an extension installed, and that two concurrent `Up` runs activate an
 extension once. For the total, they prove that a counted page agrees with its total when writes
-commit between the statement and the caller, where a count read as its own statement does not;
-that it agrees under concurrent writers; and that the counted page scans its base once under one
-window while the uncounted page keeps the key's index order. `mise run acceptance` runs them
-against a compose PostgreSQL and tears it down.
+commit between the statement and the caller, where a count read as its own statement does not,
+on every page of an offset walk and a cursor walk, the page past the last included. They prove
+that it agrees under concurrent writers, and that the counted page reads along the key's index
+under a limit beside one aggregate count, with no window, while the uncounted page keeps the
+key's index order. `mise run acceptance` runs them against a compose PostgreSQL and tears it
+down.
 
 ### pgtest: a test's throwaway database
 
@@ -864,7 +875,7 @@ pgvector copies it to its own `compose/postgres/Dockerfile` and keeps its pins c
 ```dockerfile
 FROM postgres:19.0-alpine
 
-ARG PGVECTOR_VERSION=0.8.7
+ARG PGVECTOR_VERSION=1.0.0
 
 ADD https://github.com/pgvector/pgvector.git#v${PGVECTOR_VERSION} /usr/src/pgvector
 
@@ -904,29 +915,34 @@ layer, so the image grows by only the extension, about 5 MB.
 compares an `ARG <NAME>_VERSION=<v>` whose `ADD` line fetches
 `https://github.com/<owner>/<repo>.git#v${<NAME>_VERSION}` with that repository's highest semver
 tag; it reads tags, not GitHub releases, because pgvector publishes no releases. A trailing `ARG`
-is reported as `compose/postgres/Dockerfile: pgvector/pgvector 0.8.6 -> 0.8.7` and fails
+is reported as `compose/postgres/Dockerfile: pgvector/pgvector 0.8.7 -> 1.0.0` and fails
 currency, and a failed lookup fails it too. Currency ignores every other `ARG`. `mise run upgrade`
 moves both pins to their latest: it rewrites the `FROM` tag and the `ARG`'s value.
 
 `mise run currency` and `mise run upgrade` run `scripts/currency.sh`'s two modes, `report` and
 `upgrade`, which run the same scans, so `upgrade` moves exactly what `report` lists. The scans
-cover the mise tools; each module's `go` directive, against the current Go minor, and its direct
-requirements; the workflows' action pins; the `image:` lines of the compose files and workflows;
-and each compose Dockerfile's `FROM` tag and source `ARG`. `report` prints one line for each pin
-that trails, `<where>: <item> <pin> -> <latest>`, reads the network, writes nothing, and exits 1
-when any pin it lists is not held. `upgrade` moves every trailing pin in that order: the mise
-pins first, so the modules then move under the Go just pinned; then each module's `go` directive,
-to the current Go minor with no toolchain line, its direct requirements, and a tidy; then the
+cover the mise tools; each module's `go` directive, against the current Go minor, its
+`toolchain` line, its direct requirements, and the module of each `tool` line; the workflows'
+action pins; the `image:` lines of the compose files and workflows; and each compose
+Dockerfile's `FROM` tag and source `ARG`. No other indirect requirement is scanned. `report`
+prints one line for each pin that trails, `<where>: <item> <pin> -> <latest>`, reads the
+network, writes nothing, and exits 1 when any pin it lists is not held. A `toolchain` line
+always trails, since its latest is none: `<module>/go.mod: toolchain <pin> -> none`. `upgrade`
+moves every trailing pin in that order: the mise pins first, so the modules then move under the
+Go just pinned; then, in each module, it removes the `toolchain` line, moves the `go` directive
+to the current Go minor and the scanned requirements to their latest, and tidies; then the
 action pins, the `image:` lines, the `FROM` tags, and the `ARG`s. It prints one `upgrade:` line
 for each pin it moves, and on a current tree it changes nothing. Review the diff and run the check
 after it.
 
 `HOLDS`, in `mise.toml`'s `[env]`, holds a pin for a stated reason, one `<item> <pin>: <reason>`
 line each, the item named as `report` names it: a requirement by its module path, the `go`
-directive as `go`, a mise tool by its name, an action by its path, an image by its image, and a
-source `ARG` by its repository, as in `pgvector/pgvector 0.8.6: <reason>`. `report` shows a held
-pin with `held:` and its reason and does not count it as trailing, and `upgrade` skips it. The
-hold names the pin it holds, so moving the pin ends the hold. The list ships empty.
+directive as `go`, a `toolchain` line as `toolchain`, a mise tool by its name, an action by its
+path, an image by its image, and a source `ARG` by its repository, as in
+`pgvector/pgvector 0.8.6: <reason>`. `report` shows a held pin with `held:` and its reason and
+does not count it as trailing, and `upgrade` skips it. The go command may still drop a held
+`toolchain` line when `upgrade` raises the `go` directive. The hold names the pin it holds, so
+moving the pin ends the hold. The list ships empty.
 
 ### The integration tier
 

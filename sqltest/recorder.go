@@ -44,24 +44,32 @@ type Response struct {
 	Rows     [][]driver.Value
 }
 
-// WithTotal returns r as a counted collection page returns it: with a
-// trailing count column holding n in every row, from which a
-// query.Projection reads its exact total and which it hides from the scan.
-// A unit suite uses it to script a List or Continue under query.TotalExact
-// without spelling the library's reserved column name. WithTotal leaves r
-// unchanged. An empty r still gains the column, as an empty counted page
-// declares it.
+// WithTotal returns r as a counted collection page returns it: with two
+// trailing columns, the row mark holding 1 and the count holding n in every
+// row, from which a query.Projection tells its rows and reads its exact
+// total, and which it hides from the scan. A unit suite uses it to script a
+// List or Continue under query.TotalExact without spelling the library's
+// reserved column names. WithTotal leaves r unchanged. An empty r gains the
+// columns and the one row an empty counted page returns: every column of r
+// null, the row mark null, and the count n.
 func WithTotal(r Response, n int64) Response {
 	out := r
-	out.Columns = append(slices.Clip(r.Columns), totalColumn)
+	out.Columns = append(slices.Clip(r.Columns), rowColumn, totalColumn)
+	if len(r.Rows) == 0 {
+		out.Rows = [][]driver.Value{append(make([]driver.Value, len(r.Columns)+1), n)}
+		return out
+	}
 	out.Rows = make([][]driver.Value, len(r.Rows))
 	for i, row := range r.Rows {
-		out.Rows[i] = append(slices.Clip(row), n)
+		out.Rows[i] = append(slices.Clip(row), int64(1), n)
 	}
 	return out
 }
 
-const totalColumn = "sqlate_total"
+const (
+	rowColumn   = "sqlate_row"
+	totalColumn = "sqlate_total"
+)
 
 // Recorder is the shared state behind every connection a connector hands
 // out: the response queue, the call log, and the failure switches.

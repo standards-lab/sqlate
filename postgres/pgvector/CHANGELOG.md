@@ -14,6 +14,10 @@ sub-module only; the base module and the PostgreSQL dialect keep their own.
   ones still behind the `integration` build tag; `mise run integration` runs them there. The
   repository's check vets, fixes, and lints them with `-tags integration`. No exported API
   changes.
+- The native-forms tests run `sqlint.Lint` on the samples, with pgvector as an extension of a
+  stand-in engine, instead of decoding `sqlint.toml` and stripping comments and strings
+  themselves. The module requires `github.com/standards-lab/sqlate/sqlint v0.5.0`, for the
+  tests only; `github.com/BurntSushi/toml` is now indirect. No exported API changes.
 
 ## [v0.1.0] - 2026-11-24
 

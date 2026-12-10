@@ -61,29 +61,31 @@ type TotalMode int
 
 const (
 	// TotalExact counts the rows under the request's filters in the page's
-	// own statement, as a window over the filtered base, so the total and
-	// the page are read from one snapshot and cannot disagree.
+	// own statement, as a one-row count the page is joined beside, so the
+	// total and the page are read from one snapshot and cannot disagree.
 	TotalExact TotalMode = iota
 	// TotalNone skips the count; Collection.Total is NoTotal.
 	TotalNone
 )
 
-// NoTotal is Collection.Total when the request declined the count, or when
-// an empty page other than the first List page has no row to carry it.
+// NoTotal is Collection.Total when the request declined the count with
+// TotalNone.
 const NoTotal = -1
 
-const totalColumn = "sqlate_total"
+const (
+	totalColumn = "sqlate_total"
+	rowColumn   = "sqlate_row"
+)
 
 // Collection is one page of a collection read: the items, the total under
 // the request's filters, whether a further page exists, and the cursor that
 // continues from this page's last item, empty when More is false or the
 // ordering cannot be continued by cursor.
 //
-// Each row of a counted page carries the count, so a page with no row
-// carries none. Total is the count when the page has an item, 0 for an
-// empty first page of List, and NoTotal for an empty later page, an empty
-// Continue page, or a request that declined the count. Whenever Total is
-// not NoTotal on a List page, the page's items end at or before it, and
+// Total is the count under the request's filters on every page of a
+// counted read, an empty page past the last and an empty Continue page
+// included, and NoTotal when the request declined the count. Whenever Total
+// is not NoTotal on a List page, the page's items end at or before it, and
 // More reports whether they end before it.
 type Collection[T any] struct {
 	Items []T
@@ -136,6 +138,9 @@ func newProjection[T any](base Statement, scan ScanFunc[T]) Projection[T] {
 	for _, f := range base.fields {
 		if strings.EqualFold(f.Name, totalColumn) {
 			panic(fmt.Sprintf("query: %s: field %q is the name the library reserves for the page's total", base.name, f.Name))
+		}
+		if strings.EqualFold(f.Name, rowColumn) {
+			panic(fmt.Sprintf("query: %s: field %q is the name the library reserves for marking the page's rows", base.name, f.Name))
 		}
 		fields[f.Name] = f
 	}
@@ -240,6 +245,15 @@ func (p Projection[T]) list(ctx context.Context, s sqlate.Session, d Directives,
 	var last []string
 	more := false
 	for rows.Next() {
+		if adapter != nil && !adapter.peeked {
+			marked, err := adapter.peek()
+			if err != nil {
+				return none, mapErr(s, err)
+			}
+			if !marked {
+				continue
+			}
+		}
 		if len(out) == size {
 			more = true
 			break
@@ -265,12 +279,11 @@ func (p Projection[T]) list(ctx context.Context, s sqlate.Session, d Directives,
 		return none, mapErr(s, err)
 	}
 	total := NoTotal
-	switch {
-	case !counted:
-	case len(out) > 0:
+	if counted {
+		if !adapter.peeked {
+			return none, fmt.Errorf("query: %s: a counted page returned no row, so its total is unread", p.base.name)
+		}
 		total = int(adapter.total)
-	case after == "" && offset == 0:
-		total = 0
 	}
 	c := Collection[T]{Items: out, Total: total, More: more}
 	if more && last != nil {
@@ -318,8 +331,8 @@ func (p Projection[T]) One(ctx context.Context, s sqlate.Session, field string, 
 // fails at startup. The second is one page past a cursor over the key
 // alone, so the keyset predicate and the paging clause, an engine's own
 // respelling of either included, are prepared at startup too. The third is
-// the same page counted, so the window count's two layers are prepared at
-// startup as well.
+// the same page counted, so the count and the page joined beside it are
+// prepared at startup as well.
 func (p Projection[T]) Verify(ctx context.Context, db sqlate.Session) error {
 	cols := make([]string, 0, len(p.base.fields))
 	predicates := make([]string, 0, len(p.base.fields))
@@ -434,32 +447,59 @@ func (p Projection[T]) clause(predicates []string) string {
 
 func (p Projection[T]) page(b *binding, predicates, keyset []string, o ordering, offset, fetch int, counted bool) string {
 	paging := p.base.catalog.render("paging", map[string]string{"offset": b.raw(offset), "fetch": b.raw(fetch)})
+	where := p.clause(append(slices.Clip(predicates), keyset...))
 	if counted {
-		return p.base.catalog.render("collection_counted", map[string]string{"base": p.base.compiled.text, "where": p.clause(predicates), "after": p.clause(keyset), "order": o.text, "paging": paging})
+		return p.base.catalog.render("collection_counted", map[string]string{"base": p.base.compiled.text, "where": p.clause(predicates), "where_after": where, "order": o.text, "paging": paging})
 	}
-	return p.base.catalog.render("collection", map[string]string{"base": p.base.compiled.text, "where": p.clause(append(slices.Clip(predicates), keyset...)), "order": o.text, "paging": paging})
+	return p.base.catalog.render("collection", map[string]string{"base": p.base.compiled.text, "where": where, "order": o.text, "paging": paging})
 }
 
 type countedRow struct {
-	rows  *sql.Rows
-	cols  []string
-	total int64
-	read  bool
+	rows   *sql.Rows
+	cols   []string
+	total  int64
+	read   bool
+	peeked bool
 }
 
 func newCountedRow(base string, rows *sql.Rows, cols []string) (*countedRow, error) {
-	if len(cols) == 0 || !strings.EqualFold(cols[len(cols)-1], totalColumn) {
+	n := len(cols)
+	if n == 0 || !strings.EqualFold(cols[n-1], totalColumn) {
 		last := ""
-		if len(cols) > 0 {
-			last = cols[len(cols)-1]
+		if n > 0 {
+			last = cols[n-1]
 		}
 		return nil, fmt.Errorf("query: %s: a counted page's last column is %q, not %s", base, last, totalColumn)
 	}
-	visible := cols[:len(cols)-1]
-	if slices.ContainsFunc(visible, func(c string) bool { return strings.EqualFold(c, totalColumn) }) {
-		return nil, fmt.Errorf("query: %s: the base outputs a column named %s, which the library reserves", base, totalColumn)
+	if n < 2 || !strings.EqualFold(cols[n-2], rowColumn) {
+		prev := ""
+		if n > 1 {
+			prev = cols[n-2]
+		}
+		return nil, fmt.Errorf("query: %s: a counted page's next-to-last column is %q, not %s", base, prev, rowColumn)
+	}
+	visible := cols[:n-2]
+	for _, reserved := range []string{rowColumn, totalColumn} {
+		if slices.ContainsFunc(visible, func(c string) bool { return strings.EqualFold(c, reserved) }) {
+			return nil, fmt.Errorf("query: %s: the base outputs a column named %s, which the library reserves", base, reserved)
+		}
 	}
 	return &countedRow{rows: rows, cols: visible}, nil
+}
+
+func (c *countedRow) peek() (bool, error) {
+	dest := make([]any, len(c.cols)+2)
+	for i := range c.cols {
+		dest[i] = discard{}
+	}
+	var marker any
+	dest[len(c.cols)] = &marker
+	dest[len(c.cols)+1] = &c.total
+	if err := c.rows.Scan(dest...); err != nil {
+		return false, err
+	}
+	c.peeked = true
+	return marker != nil, nil
 }
 
 func (c *countedRow) Columns() ([]string, error) {
@@ -470,12 +510,17 @@ func (c *countedRow) Scan(dest ...any) error {
 	if len(dest) != len(c.cols) {
 		return fmt.Errorf("sql: expected %d destination arguments in Scan, not %d", len(c.cols), len(dest))
 	}
-	all := make([]any, len(dest)+1)
+	all := make([]any, len(dest)+2)
 	copy(all, dest)
-	all[len(dest)] = &c.total
+	all[len(dest)] = discard{}
+	all[len(dest)+1] = &c.total
 	c.read = true
 	return c.rows.Scan(all...)
 }
+
+type discard struct{}
+
+func (discard) Scan(any) error { return nil }
 
 type term struct {
 	field Field

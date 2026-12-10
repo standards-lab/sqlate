@@ -58,6 +58,21 @@ type ExtensionStatus struct {
 	Pending   bool
 }
 
+// Matched reports whether the declaration needs nothing: a removed
+// declaration whose extension is not installed, or an active one installed
+// at the default the database offers. Verify passes a declaration exactly
+// when its status is Matched.
+func (s ExtensionStatus) Matched() bool {
+	return matched(s.Removed, s.Installed, s.Default)
+}
+
+func matched(removed bool, installed, def string) bool {
+	if removed {
+		return installed == ""
+	}
+	return def != "" && installed == def
+}
+
 type extensionState struct {
 	installed, def string
 	path           bool
@@ -113,14 +128,12 @@ func (m *Migrator) extensionState(ctx context.Context, q querier, e Extension) (
 
 func classify(e Extension, st extensionState) error {
 	switch {
-	case e.Removed && st.installed != "":
-		return &ExtensionPendingError{Removed: true, Installed: st.installed, Default: st.def}
-	case e.Removed:
+	case matched(e.Removed, st.installed, st.def):
 		return nil
+	case e.Removed:
+		return &ExtensionPendingError{Removed: true, Installed: st.installed, Default: st.def}
 	case st.def == "":
 		return ErrExtensionUnavailable
-	case st.installed == st.def:
-		return nil
 	case st.installed != "" && !st.path:
 		return &NoUpdatePathError{Installed: st.installed, Default: st.def}
 	}
