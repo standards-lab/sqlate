@@ -17,8 +17,8 @@ github.com/standards-lab/sqlate v0.9.0 h1:YTqnCzLm0yoXikJfy07Z2K/VG55nn/JNJQ+ke2
 github.com/standards-lab/sqlate v0.9.0/go.mod h1:pikNmGf/z3x46SBWFXgt/xKIDZuquSgCoXy5OWBFFR4=
 github.com/standards-lab/sqlate/postgres v0.10.0 h1:SUQ0XHD3KtHZFGlikXaAm06lT8jT5B0VoKTXfzLSxhQ=
 github.com/standards-lab/sqlate/postgres v0.10.0/go.mod h1:99q05YoZCXPjVaEAD2vvzDMvK2aWIXz7R/Yj8BgALaI=
-github.com/standards-lab/sqlate/sqlint v0.5.0 h1:qo6qg+YtP1hcmzpyS6c3+b5R2pPydAczRe14YRyKOio=
-github.com/standards-lab/sqlate/sqlint v0.5.0/go.mod h1:QU7J2kSLaZDtmqSxUS0Ev28mnSMcrzsl2iFga9oGy0k=
+github.com/standards-lab/sqlate/sqlint v0.5.1 h1:HJnLMI3mgSeHOI0ReLsZ6ARX1KqQOmRLvFEViPVVHWg=
+github.com/standards-lab/sqlate/sqlint v0.5.1/go.mod h1:6fgxCFsN4NM5OUz8dlLhGfZZpoEo1d/MiGOizVArwr0=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=
 github.com/stretchr/testify v1.3.0/go.mod h1:M5WIy9Dh21IEIfnGCwXGc5bZfKNJtfHm1UVUgZn+9EI=
 github.com/stretchr/testify v1.7.0/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=

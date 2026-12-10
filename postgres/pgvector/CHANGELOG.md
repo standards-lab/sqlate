@@ -16,9 +16,10 @@ sub-module only; the base module and the PostgreSQL dialect keep their own.
   changes.
 - The native-forms tests run `sqlint.Lint` on the samples, with pgvector as an extension of a
   stand-in engine, instead of decoding `sqlint.toml` and stripping comments and strings
-  themselves. The module requires `github.com/standards-lab/sqlate/sqlint v0.5.0`, for the
+  themselves. The module requires `github.com/standards-lab/sqlate/sqlint v0.5.1`, for the
   tests only; `github.com/BurntSushi/toml` is now indirect. No exported API changes.
-- The `sqlate` requirement is v0.9.0, and the `postgres` requirement is v0.10.0.
+- The `sqlate` requirement is v0.9.0, the `postgres` requirement is v0.10.0, and the `sqlint`
+  requirement is v0.5.1.
 
 ## [v0.1.0] - 2026-11-24
 
