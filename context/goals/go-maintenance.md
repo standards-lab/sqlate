@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** building
-- **Task:** libraries-l2
-- **Branch:** libraries-l2
+- **State:** idle
+- **Task:** none
+- **Branch:** none
 
 ## Tasks
 
@@ -13,7 +13,7 @@
 5. [x] data-messaging
 6. [x] libraries-l1
 7. [x] sqlate-requirements
-8. [ ] libraries-l2
+8. [x] libraries-l2
 9. [ ] docproc
 10. [ ] libraries-l3
 11. [ ] go-web-service
@@ -133,14 +133,6 @@ moves, the scripts, and the test changes are two-way.
 - go-ai: `tools/infer/v0.4.2`
 - go-web-sdk-template: `template/v0.18.0`
 - go-cli-sdk-template: `template/v0.5.0`
-
-## Progress
-
-slices 7/9 committed (1, 2, 5–9) · standards done (blobfs f5d5343, go-ai 3c59275, web template
-82555c1, CLI template ac02b14) · spec: round 1 found one gap, fixed in go-ai 598bc8b (go-ai's
-`Media` unit tests read the root media); round 2 found none · editor done
-- Slices 3 and 4, blobfs's PostgreSQL and examples requirement PRs, run at SHIP, after `v0.9.0` and
-  `postgres/v0.7.0` tag.
 
 ## Decisions
 
