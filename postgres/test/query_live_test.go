@@ -404,8 +404,11 @@ func TestLive_ScanReturnsTimesInUTC(t *testing.T) {
 		t.Fatal(err)
 	}
 	var raw time.Time
-	if !rows.Next() || rows.Scan(&raw) != nil {
+	if !rows.Next() {
 		t.Fatalf("the driver read no row: %v", rows.Err())
+	}
+	if err := rows.Scan(&raw); err != nil {
+		t.Fatalf("the driver's scan: %v", err)
 	}
 	_ = rows.Close()
 	if raw.Location() == time.UTC || !raw.Equal(want[1]) {

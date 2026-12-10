@@ -385,8 +385,11 @@ func count(t testing.TB, db *sqlate.DB, q string, args ...any) int {
 	}
 	defer func() { _ = rows.Close() }()
 	var n int
-	if !rows.Next() || rows.Scan(&n) != nil {
+	if !rows.Next() {
 		t.Fatalf("%s: no row: %v", q, rows.Err())
+	}
+	if err := rows.Scan(&n); err != nil {
+		t.Fatalf("%s: scan: %v", q, err)
 	}
 	return n
 }
@@ -399,8 +402,11 @@ func text(t testing.TB, db *sqlate.DB, q string, args ...any) string {
 	}
 	defer func() { _ = rows.Close() }()
 	var s string
-	if !rows.Next() || rows.Scan(&s) != nil {
+	if !rows.Next() {
 		t.Fatalf("%s: no row: %v", q, rows.Err())
+	}
+	if err := rows.Scan(&s); err != nil {
+		t.Fatalf("%s: scan: %v", q, err)
 	}
 	return s
 }

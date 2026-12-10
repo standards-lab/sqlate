@@ -60,8 +60,11 @@ func TestLive_ServerVersion(t *testing.T) {
 	}
 	defer func() { _ = rows.Close() }()
 	var version string
-	if !rows.Next() || rows.Scan(&version) != nil {
+	if !rows.Next() {
 		t.Fatalf("ServerVersion read no row: %v", rows.Err())
+	}
+	if err := rows.Scan(&version); err != nil {
+		t.Fatalf("ServerVersion scan: %v", err)
 	}
 	if !strings.HasPrefix(version, "PostgreSQL ") {
 		t.Errorf("ServerVersion read %q, want the engine's version string", version)
