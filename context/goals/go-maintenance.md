@@ -7,7 +7,7 @@
 ## Tasks
 
 1. [x] foundations
-2. [ ] sqlate
+2. [x] sqlate
 3. [ ] go-core
 4. [ ] go-storage
 5. [ ] data-messaging
@@ -32,14 +32,14 @@
   docproc and capstone-mikoshi patch their variants by hand.
 - goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
-- sqlate: a counted page's total comes from a scalar-subquery count left-joined to the page,
-  replacing `COUNT(*) OVER ()`; an empty page returns a placeholder row the library skips.
-- sqlate: an empty `Continue` page reports the total; `query.NoTotal` means only `TotalNone`.
-- sqlate: pgvector 0.8.7 → 1.0.0 in the upgrade slice, with the pgvector live tier run.
-- sqlate: releases `v0.9.0` and `postgres/v0.10.0`, the total change marked Breaking.
-- sqlate: the live racing-writes proof extends to pages past the last.
-- sqlate: its plan asks whether the base and filters are written twice (`$n` repeated) or once
-  through a CTE.
+- sqlate: releases `v0.9.0` on the merge commit, then `postgres/v0.10.0` after a second PR moves
+  `postgres`' and `postgres/pgvector`'s sqlate requirement to v0.9.0.
+- sqlate: postgres's `TestPatterns_CursorContinuesWithARowValueComparison` checks a substring until
+  that second PR, which restores the exact assertion.
+- sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
+  CTE: PostgreSQL materializes a twice-read CTE, and `NOT MATERIALIZED` needs an overlay.
+- sqlate: a reserved `sqlate_row`, non-null on real rows, marks the empty page's placeholder row;
+  a nullable key field can't.
 - foundations: under `MISE_ENV=agent`, `mise config get` without `-f` reads `mise.agent.toml`, so a
   script that reads a pin names its file with `-f`.
 
@@ -52,3 +52,10 @@
   question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
   that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
   tool's `.state/` beside `.agent/state/`.
+- standards-lab · `roadmap/go-maintenance.toml`, `data-messaging`: drop the `text` helper's lost
+  Scan error; go-database's helper already reports it.
+- standards-lab · `roadmap/go-maintenance.toml`, `go-web-service`: add that its organization
+  database test, which asserts `COUNT(*) OVER () AS sqlate_total`, changes with sqlate v0.9.0.
+- standards-lab · `roadmap/go-maintenance.toml`, `sqlate`: replace "a scalar-subquery count" with
+  "a one-row count joined to the page", and "the live `text` helper's lost Scan error" with "the
+  test helpers' lost Scan errors".
