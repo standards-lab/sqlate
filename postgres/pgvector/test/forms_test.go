@@ -1,14 +1,30 @@
 package pgvector_test
 
 import (
+	"fmt"
+	"io/fs"
 	"maps"
-	"regexp"
+	"os"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
+	"testing/fstest"
 
-	"github.com/BurntSushi/toml"
+	"github.com/standards-lab/sqlate/sqlint"
 )
+
+const module = "github.com/standards-lab/sqlate/postgres/pgvector"
+
+const config = `engine = "engine"
+extensions = ["` + module + `"]
+
+[statements]
+dirs = ["samples"]
+verb_named = false
+delimiter = false
+guard = false
+`
 
 var positives = map[string][]string{
 	"l2_distance":            {"SELECT id FROM items ORDER BY embedding <-> {{probe}}"},
@@ -68,72 +84,66 @@ var portables = []string{
 	"SELECT id, subvectors, vectorize, distance FROM items",
 }
 
-func forms(t *testing.T) map[string]*regexp.Regexp {
-	t.Helper()
-	var config struct {
-		Export struct {
-			NativeForms map[string]string `toml:"native_forms"`
-		} `toml:"export"`
+func resolve(path string) (fs.FS, error) {
+	if path != module {
+		return nil, fmt.Errorf("%s is not %s", path, module)
 	}
-	if _, err := toml.DecodeFile("../sqlint.toml", &config); err != nil {
+	return os.DirFS(".."), nil
+}
+
+func formName(message string) (string, bool) {
+	quoted, err := strconv.QuotedPrefix(message)
+	if err != nil {
+		return "", false
+	}
+	rest, ok := strings.CutPrefix(message[len(quoted):], " (")
+	if !ok {
+		return "", false
+	}
+	name, _, ok := strings.Cut(rest, ", from "+module+") in a standard-tier file")
+	return name, ok
+}
+
+func lint(t *testing.T, statements []string) [][]string {
+	t.Helper()
+	fsys := fstest.MapFS{
+		sqlint.File:             {Data: []byte(config)},
+		"engine/" + sqlint.File: {Data: []byte("[export]\nnative_forms = {}\n")},
+	}
+	index := make(map[string]int, len(statements))
+	for i, sql := range statements {
+		p := fmt.Sprintf("samples/sample_%03d.sql", i)
+		fsys[p] = &fstest.MapFile{Data: []byte("--| tier: standard\n" + sql)}
+		index[p] = i
+	}
+	cfg, err := sqlint.Load(fsys)
+	if err != nil {
 		t.Fatal(err)
 	}
-	out := make(map[string]*regexp.Regexp, len(config.Export.NativeForms))
-	for name, expr := range config.Export.NativeForms {
-		re, err := regexp.Compile(expr)
-		if err != nil {
-			t.Fatalf("native_forms.%s: %v", name, err)
+	names := make([][]string, len(statements))
+	for _, f := range sqlint.Lint(fsys, cfg, resolve) {
+		i, ok := index[f.Path]
+		name, named := formName(f.Message)
+		if !ok || !named {
+			t.Errorf("finding %s, want only pgvector native forms in the samples", f)
+			continue
 		}
-		out[name] = re
-	}
-	return out
-}
-
-func codeOnly(sql string) string {
-	var b strings.Builder
-	var quote byte
-	inBlock := false
-	for i := 0; i < len(sql); i++ {
-		switch {
-		case inBlock:
-			if strings.HasPrefix(sql[i:], "*/") {
-				inBlock = false
-				i++
-			}
-		case quote != 0:
-			if sql[i] == quote {
-				quote = 0
-				b.WriteByte(sql[i])
-			}
-		case sql[i] == '\'' || sql[i] == '"':
-			quote = sql[i]
-			b.WriteByte(sql[i])
-		case strings.HasPrefix(sql[i:], "--"):
-			return b.String()
-		case strings.HasPrefix(sql[i:], "/*"):
-			inBlock = true
-			i++
-		default:
-			b.WriteByte(sql[i])
+		if !slices.Contains(names[i], name) {
+			names[i] = append(names[i], name)
 		}
 	}
-	return b.String()
-}
-
-func matching(forms map[string]*regexp.Regexp, sql string) []string {
-	code := codeOnly(sql)
-	var names []string
-	for name, re := range forms {
-		if re.MatchString(code) {
-			names = append(names, name)
-		}
+	for _, n := range names {
+		slices.Sort(n)
 	}
-	slices.Sort(names)
 	return names
 }
 
 func TestForms_AreTheInventory(t *testing.T) {
-	got := slices.Sorted(maps.Keys(forms(t)))
+	cfg, err := sqlint.Load(os.DirFS(".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := slices.Sorted(maps.Keys(cfg.Export.NativeForms))
 	want := slices.Sorted(maps.Keys(positives))
 	if !slices.Equal(got, want) {
 		t.Fatalf("native_forms names %v, want %v", got, want)
@@ -141,21 +151,24 @@ func TestForms_AreTheInventory(t *testing.T) {
 }
 
 func TestForms_EachMatchesItsSampleAlone(t *testing.T) {
-	all := forms(t)
-	for name, samples := range positives {
-		for _, sql := range samples {
-			if got := matching(all, sql); !slices.Equal(got, []string{name}) {
-				t.Errorf("%s matches %v, want [%s]", sql, got, name)
-			}
+	var statements, want []string
+	for _, name := range slices.Sorted(maps.Keys(positives)) {
+		for _, sql := range positives[name] {
+			statements = append(statements, sql)
+			want = append(want, name)
+		}
+	}
+	for i, got := range lint(t, statements) {
+		if !slices.Equal(got, []string{want[i]}) {
+			t.Errorf("%s matches %v, want [%s]", statements[i], got, want[i])
 		}
 	}
 }
 
 func TestForms_MatchNoPortableStatement(t *testing.T) {
-	all := forms(t)
-	for _, sql := range portables {
-		if got := matching(all, sql); len(got) > 0 {
-			t.Errorf("%s matches %v, want none", sql, got)
+	for i, got := range lint(t, portables) {
+		if len(got) > 0 {
+			t.Errorf("%s matches %v, want none", portables[i], got)
 		}
 	}
 }
