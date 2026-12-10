@@ -21,6 +21,50 @@
 13. [ ] capstones
 14. [ ] ai-hosting
 
+## Task brief · sqlate-requirements
+
+**Problem**
+
+sqlate's earlier task released `v0.9.0` and `postgres/v0.10.0` but left its sub-modules behind:
+sqlint requires sqlate v0.8.0, and pgvector requires the PostgreSQL dialect v0.9.0, so sqlate's
+currency fails. sqlint's command links sqlate's pattern catalog, so sqlint built where nothing
+selects sqlate v0.9.0 lints against the counted pattern v0.9.0 replaced. sqlint is a tool in every
+later task's repository that runs SQL, so it releases before them.
+
+**Behaviors**
+1. sqlint requires sqlate v0.9.0, and its check passes. No exported API changes.
+2. sqlint's changelog carries a dated v0.5.1 entry naming the sqlate v0.9.0 requirement, with its
+   "Requires" line and link references comparing `sqlint/v0.5.0` with `sqlint/v0.5.1`.
+3. pgvector requires the PostgreSQL dialect v0.10.0 and, once `sqlint/v0.5.1` releases, sqlint
+   v0.5.1. Its unit and live suites pass. No exported API changes.
+4. pgvector's changelog names those requirements under Unreleased; pgvector tags no release.
+5. sqlate's root changelog preamble names pgvector among the sub-modules that keep their own.
+6. On sqlate's main after the last merge, sqlate's currency exits 0 and its check passes.
+
+**Test seams**
+- sqlate's check per module with `GOWORK=off`; its acceptance run for pgvector's live suite; its
+  currency command.
+
+**Slices**
+1. Upgrade sqlate: sqlint to sqlate v0.9.0, pgvector to the dialect v0.10.0, both changelogs and
+   the root preamble. Done when currency reports at most pgvector's sqlint item, with the check
+   passing.
+2. Date sqlint's v0.5.1 entry, so SHIP releases `sqlint/v0.5.1` from that merge.
+3. After `sqlint/v0.5.1` releases, a requirement PR moves pgvector to sqlint v0.5.1 and updates
+   its Unreleased entry. Done when currency exits 0 on main with the check passing.
+
+**Out of scope**
+
+A pgvector release. Consumers' upgrades, which later tasks take through their currency.
+
+**Door**
+
+The `sqlint/v0.5.1` tag is one-way; the requirement moves are two-way.
+
+**Release**
+
+`sqlint/v0.5.1`
+
 ## Decisions
 
 - goal: a task groups only repositories that don't depend on each other, heavy repositories alone;
