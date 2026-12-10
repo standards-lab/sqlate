@@ -15,8 +15,8 @@ github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZb
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/standards-lab/sqlate v0.9.0 h1:YTqnCzLm0yoXikJfy07Z2K/VG55nn/JNJQ+ke2Umu+Q=
 github.com/standards-lab/sqlate v0.9.0/go.mod h1:pikNmGf/z3x46SBWFXgt/xKIDZuquSgCoXy5OWBFFR4=
-github.com/standards-lab/sqlate/postgres v0.9.0 h1:l6PXEZ3GQM4+0zekxlSONhyHjpQU8g8StAS16bBqzZE=
-github.com/standards-lab/sqlate/postgres v0.9.0/go.mod h1:8a/0yo/fS50qc8gdXm/4PQd074FSXBhjCj1rav7xVCU=
+github.com/standards-lab/sqlate/postgres v0.10.0 h1:SUQ0XHD3KtHZFGlikXaAm06lT8jT5B0VoKTXfzLSxhQ=
+github.com/standards-lab/sqlate/postgres v0.10.0/go.mod h1:99q05YoZCXPjVaEAD2vvzDMvK2aWIXz7R/Yj8BgALaI=
 github.com/standards-lab/sqlate/sqlint v0.5.0 h1:qo6qg+YtP1hcmzpyS6c3+b5R2pPydAczRe14YRyKOio=
 github.com/standards-lab/sqlate/sqlint v0.5.0/go.mod h1:QU7J2kSLaZDtmqSxUS0Ev28mnSMcrzsl2iFga9oGy0k=
 github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+wExME=

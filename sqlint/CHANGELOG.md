@@ -13,6 +13,9 @@ changelog covers this sub-module only; the base module keeps its own.
   module's `overlay/keyset.sql` and `sqlint.toml` skip with a message naming the missing tree when
   `postgres` is absent, as it is in this module's zip. With the tree present, a missing file
   still fails them. No exported API changes.
+- The `sqlate` requirement is v0.9.0.
+
+Requires `github.com/standards-lab/sqlate v0.9.0`.
 
 ## [v0.5.0] - 2026-11-24
 
