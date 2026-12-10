@@ -7,6 +7,8 @@ changelog covers this sub-module only; the base module keeps its own.
 
 ## [Unreleased]
 
+## [v0.10.0] - 2026-12-09
+
 ### Changed
 
 - **Breaking:** a counted collection page runs sqlate's new counted statement, a one-row
@@ -20,6 +22,9 @@ changelog covers this sub-module only; the base module keeps its own.
   directory as external test packages, the integration ones still behind the `integration` build
   tag; `mise run integration` runs them there. The repository's check vets, fixes, and lints them
   with `-tags integration`. No exported API changes.
+- The `sqlate` requirement is v0.9.0, whose counted statement the dialect's pages now run.
+
+Requires `github.com/standards-lab/sqlate v0.9.0`.
 
 ## [v0.9.0] - 2026-11-24
 
@@ -179,7 +184,8 @@ The first release of the PostgreSQL dialect, against `github.com/standards-lab/s
 - The integration tier: the migrate and query proofs against a live engine, behind the
   `integration` build tag.
 
-[Unreleased]: https://github.com/standards-lab/sqlate/compare/postgres/v0.9.0...HEAD
+[Unreleased]: https://github.com/standards-lab/sqlate/compare/postgres/v0.10.0...HEAD
+[v0.10.0]: https://github.com/standards-lab/sqlate/compare/postgres/v0.9.0...postgres/v0.10.0
 [v0.9.0]: https://github.com/standards-lab/sqlate/compare/postgres/v0.8.0...postgres/v0.9.0
 [v0.8.0]: https://github.com/standards-lab/sqlate/compare/postgres/v0.7.0...postgres/v0.8.0
 [v0.7.0]: https://github.com/standards-lab/sqlate/compare/postgres/v0.6.0...postgres/v0.7.0
