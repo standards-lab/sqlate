@@ -10,7 +10,7 @@
 2. [x] sqlate
 3. [x] go-core
 4. [x] go-storage
-5. [ ] data-messaging
+5. [x] data-messaging
 6. [ ] libraries-l1
 7. [ ] libraries-l2
 8. [ ] docproc
@@ -44,6 +44,12 @@
 - goal: "harness" names agent harnesses only; a container stack's task group names what runs
   (`blob:`, `db:`).
 - go-storage: the providers tag after a requirement PR moves them to the new base's tag.
+- data-messaging: `nats.Config` and `nats.QueueConfig` take one credential form: user and
+  password, a token, or a creds file; a bare nkey seed and an inline JWT wait for a deployment.
+- data-messaging: a NATS URL carrying credentials keeps working; connect errors name servers as
+  `scheme://host:port`, never with userinfo.
+- data-messaging: the "harness" rule covers prose and task names, not Go identifiers;
+  `messagingtest.QueueHarness` keeps its name.
 
 ## Pending edits
 
@@ -54,8 +60,11 @@
   question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
   that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
   tool's `.state/` beside `.agent/state/`.
-- standards-lab · `roadmap/go-maintenance.toml`, `data-messaging`: drop the `text` helper's lost
-  Scan error; go-database's helper already reports it.
+- standards-lab · `roadmap/go-maintenance.toml`, `data-messaging`: replace ", gains a CI
+  integration job, and fixes its `text` helper's lost Scan error" with "and gains a CI integration
+  job" (go-database's helper already reports the error), and replace "Both take sqlate v0.9.0
+  and their currency." with "Both take the shared currency script, sqlate v0.9.0, and their
+  currency."
 - standards-lab · `roadmap/go-maintenance.toml`, `go-web-service`: add that its organization
   database test, which asserts `COUNT(*) OVER () AS sqlate_total`, changes with sqlate v0.9.0.
 - standards-lab · `roadmap/go-maintenance.toml`, `sqlate`: replace "a scalar-subquery count" with
@@ -70,8 +79,9 @@
 - architecture · `standards/go-elemental/principles/release-and-ci.md`, "Containers for tests and
   development": "A test-only harness" becomes "A test-only stack", and "A harness's tasks"
   becomes "A stack's tasks".
-- standards-lab · `context/agent-layout.md`, "Defects": the item on `up` and `down` taking no
-  group keeps only go-messaging's compose tasks; go-storage's are now `blob:up` and `blob:down`.
 - standards-lab · `roadmap/go-maintenance.toml`, `go-storage`: replace "transfermanager's log
   output goes through the application's logger" with "transfermanager writes nothing to the
   standard logger".
+- standards-lab · `context/agent-layout.md`, "Defects": drop the item on `up` and `down` taking no
+  group; go-storage's container tasks are now `blob:`, and go-messaging's `db:`, `nats:`, and
+  `stack:`.
