@@ -27,9 +27,9 @@ module only; the `postgres` and `sqlint` sub-modules each keep their own.
   declaring the former `after` slot is refused.
 - **Breaking:** `sqlate_row` is reserved beside `sqlate_total`. Every real row of a counted page
   carries it non-null, and an empty page returns one row with every page column null beside the
-  count, which the read skips. A field named `sqlate_row` panics at `Project`; a counted page
-  whose base outputs an undeclared column of that name, in any case, whose last two columns are
-  not `sqlate_row` then `sqlate_total`, or that returns no row, is refused when it is read.
+  count, which the read skips. A field named `sqlate_row` panics at `Project`. The read refuses a
+  counted page whose base outputs an undeclared column of that name, in any case, whose last two
+  columns are not `sqlate_row` then `sqlate_total`, or that returns no row.
 - **Breaking:** `sqltest.WithTotal` appends both reserved columns, the row mark holding 1 and the
   count, and gives an empty response the placeholder row, so an empty counted page scripted
   through it reads as no items with the total.
