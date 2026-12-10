@@ -136,8 +136,11 @@ moves, the scripts, and the test changes are two-way.
 
 ## Progress
 
-slices 0/9 committed · standards — · spec — · editor —
-- slices 3 and 4 (blobfs requirement PRs) run at SHIP, after `v0.9.0` and `postgres/v0.7.0` tag.
+slices 7/9 committed (1, 2, 5–9) · standards done (blobfs f5d5343, go-ai 3c59275, web template
+82555c1, CLI template ac02b14) · spec: round 1 found one gap, fixed in go-ai 598bc8b (go-ai's
+`Media` unit tests read the root media); round 2 found none · editor done
+- Slices 3 and 4, blobfs's PostgreSQL and examples requirement PRs, run at SHIP, after `v0.9.0` and
+  `postgres/v0.7.0` tag.
 
 ## Decisions
 
@@ -147,8 +150,7 @@ slices 0/9 committed · standards — · spec — · editor —
   release; otherwise a patch for dependency bumps and fixes, a minor for features or breaks.
 - goal: the shared `scripts/currency.sh` is fixed in sqlate to report the go.mod `toolchain` line
   and Go tool modules, not every indirect requirement (rolling-currency.md); each later Go
-  repository copies it, the templates replace their old copy and `upgrade.sh` with it, and
-  docproc and capstone-mikoshi patch their variants by hand.
+  repository copies it, and docproc and capstone-mikoshi patch their variants by hand.
 - goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
 - sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
@@ -157,20 +159,12 @@ slices 0/9 committed · standards — · spec — · editor —
   script that reads a pin names its file with `-f`.
 - go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
   hook or a fixed sleep; later Go repositories' event-wait fixes follow it.
-- go-core: tags no release; its consumer-built code is unchanged from v0.15.0.
 - goal: "test harness" and "agent harness" are both allowed, and prose qualifies "harness" where
   both meanings could apply; a container stack's task group names what runs (`blob:`, `db:`).
-- go-storage: the providers tag after a requirement PR moves them to the new base's tag.
-- data-messaging: `nats.Config` and `nats.QueueConfig` take one credential form: user and
-  password, a token, or a creds file; a bare nkey seed and an inline JWT wait for a deployment.
-- data-messaging: a NATS URL carrying credentials keeps working; connect errors name servers as
-  `scheme://host:port`, never with userinfo.
 - libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
   surrogate escape; go-web-service's task takes it with that upgrade.
-- libraries-l1: go-observability's `Config` gains no field for otelhttp options; a consumer
-  turns on body-size metrics through otelhttp's `OTEL_GO_X_HTTP_METRICS_OPTIN`.
 - libraries-l2: an integration suite in a nested module that reads the root module's test data
-  skips when that data is absent and names it; a medium missing while the data is present fails.
+  skips when that data is absent and names it; a file missing while the data is present fails.
   docinfer's `cmd/docinfer` follows in libraries-l3.
 - libraries-l2: webappgen pins the web template in its source (`TemplatePin`, `v0.17.0`), which
   currency doesn't report; webappgen's task moves it to `template/v0.18.0` and adapts to the new
@@ -215,3 +209,8 @@ slices 0/9 committed · standards — · spec — · editor —
   go-web-sdk-template pin moved to `template/v0.18.0`".
 - standards-lab · `context/agent-layout.md`, "Defects": drop go-ai from the item on test data read
   across modules; keep docinfer until libraries-l3.
+- standards-lab · `context/blobfs-composition.md`, "An exact total reads the whole directory":
+  "The window count that produces an exact total" becomes "The count that produces an exact
+  total"; blobfs v0.9.0 counts with sqlate v0.9.0's one-row count.
+- standards-lab · `context/sqlate-library-support.md`: cull "A cheaper counted page on
+  PostgreSQL"; sqlate v0.9.0 built it as the counted pattern itself, not an overlay.
