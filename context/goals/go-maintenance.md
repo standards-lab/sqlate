@@ -9,7 +9,7 @@
 1. [x] foundations
 2. [x] sqlate
 3. [x] go-core
-4. [ ] go-storage
+4. [x] go-storage
 5. [ ] data-messaging
 6. [ ] libraries-l1
 7. [ ] libraries-l2
@@ -41,6 +41,9 @@
 - go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
   hook or a fixed sleep; later Go repositories' event-wait fixes follow it.
 - go-core: tags no release; its consumer-built code is unchanged from v0.15.0.
+- goal: "harness" names agent harnesses only; a container stack's task group names what runs
+  (`blob:`, `db:`).
+- go-storage: the providers tag after a requirement PR moves them to the new base's tag.
 
 ## Pending edits
 
@@ -64,3 +67,11 @@
   capstone-mikoshi `web/`'s shell step uses, if Mikoshi supports macOS" with "which the shared
   `scripts/currency.sh` uses, in sqlate, go-core, and each Go repository that copies it, as does
   capstone-mikoshi `web/`'s shell step if Mikoshi supports macOS".
+- architecture · `standards/go-elemental/principles/release-and-ci.md`, "Containers for tests and
+  development": "A test-only harness" becomes "A test-only stack", and "A harness's tasks"
+  becomes "A stack's tasks".
+- standards-lab · `context/agent-layout.md`, "Defects": the item on `up` and `down` taking no
+  group keeps only go-messaging's compose tasks; go-storage's are now `blob:up` and `blob:down`.
+- standards-lab · `roadmap/go-maintenance.toml`, `go-storage`: replace "transfermanager's log
+  output goes through the application's logger" with "transfermanager writes nothing to the
+  standard logger".
