@@ -18,7 +18,7 @@ sub-module only; the base module and the PostgreSQL dialect keep their own.
   stand-in engine, instead of decoding `sqlint.toml` and stripping comments and strings
   themselves. The module requires `github.com/standards-lab/sqlate/sqlint v0.5.0`, for the
   tests only; `github.com/BurntSushi/toml` is now indirect. No exported API changes.
-- The `sqlate` requirement is v0.9.0.
+- The `sqlate` requirement is v0.9.0, and the `postgres` requirement is v0.10.0.
 
 ## [v0.1.0] - 2026-11-24
 

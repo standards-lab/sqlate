@@ -12,7 +12,7 @@
 4. [x] go-storage
 5. [x] data-messaging
 6. [x] libraries-l1
-7. [ ] sqlate-requirements
+7. [x] sqlate-requirements
 8. [ ] libraries-l2
 9. [ ] docproc
 10. [ ] libraries-l3
@@ -79,8 +79,6 @@ The `sqlint/v0.5.1` tag is one-way; the requirement moves are two-way.
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
 - sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
   CTE: PostgreSQL materializes a twice-read CTE, and `NOT MATERIALIZED` needs an overlay.
-- sqlate: a reserved `sqlate_row`, non-null on real rows, marks the empty page's placeholder row;
-  a nullable key field can't.
 - foundations: under `MISE_ENV=agent`, `mise config get` without `-f` reads `mise.agent.toml`, so a
   script that reads a pin names its file with `-f`.
 - go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
