@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** building
-- **Task:** sqlate-requirements
-- **Branch:** sqlate-requirements
+- **State:** idle
+- **Task:** none
+- **Branch:** none
 
 ## Tasks
 
@@ -12,7 +12,7 @@
 4. [x] go-storage
 5. [x] data-messaging
 6. [x] libraries-l1
-7. [ ] sqlate-requirements
+7. [x] sqlate-requirements
 8. [ ] libraries-l2
 9. [ ] docproc
 10. [ ] libraries-l3
@@ -64,10 +64,6 @@ The `sqlint/v0.5.1` tag is one-way; the requirement moves are two-way.
 **Release**
 
 `sqlint/v0.5.1`
-
-## Progress
-
-slices 2/2 committed (slice 3 follows the tag) · standards ✓ (no fixes) · spec ✓ (no gaps) · editor ✓
 
 ## Decisions
 
