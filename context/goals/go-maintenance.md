@@ -87,7 +87,7 @@ Two-way. The repository has no tags, and nothing requires it.
 
 ## Progress
 
-slices 3/3 committed · standards ✓ · spec ✓ · editor —
+slices 3/3 committed · standards ✓ · spec ✓ · editor ✓
 
 ## Decisions
 
@@ -100,8 +100,6 @@ slices 3/3 committed · standards ✓ · spec ✓ · editor —
   repository copies it, and capstone-mikoshi patches its variant by hand.
 - goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
-- sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
-  CTE: PostgreSQL materializes a twice-read CTE, and `NOT MATERIALIZED` needs an overlay.
 - foundations: under `MISE_ENV=agent`, `mise config get` without `-f` reads `mise.agent.toml`, so a
   script that reads a pin names its file with `-f`.
 - go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
@@ -109,13 +107,11 @@ slices 3/3 committed · standards ✓ · spec ✓ · editor —
 - goal: "test harness" and "agent harness" are both allowed, and prose qualifies "harness" where
   both meanings could apply; a container stack's task group names what runs (`blob:`, `db:`).
 - libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
-  surrogate escape; go-web-service's task takes it with that upgrade.
+  surrogate escape. capstone-bunrei and capstone-mikoshi decode request bodies with it and pin
+  v0.21.0, so the capstones task takes the change with that upgrade.
 - libraries-l2: webappgen pins the web template in its source (`TemplatePin`, `v0.17.0`), which
   currency doesn't report; webappgen's task moves it to `template/v0.18.0` and adapts to the new
   task modes.
-- libraries-l2: go-web-sdk v0.21.0's upload handler accepts a creation with no `Content-Type`; a
-  test needing a 415 sends one that isn't `type/subtype`. go-web-service's task takes this.
-- libraries-l2: go-web-service's task takes blobfs v0.9.0 and its PostgreSQL module v0.7.0.
 - docproc: under `go test -cover`, a tooltest stand-in sets `GOCOVERDIR` from the
   `-test.gocoverdir` value its link records. In a binary built with `-cover` but no counters
   (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
@@ -132,6 +128,10 @@ slices 3/3 committed · standards ✓ · spec ✓ · editor —
   though currency doesn't report it. webappgen's task does the same for its starter's lock, and the
   capstones task for capstone-mikoshi `web/`'s; both lock cross-spawn 7.0.6 and minimatch 11.0.9,
   which 7.1.2 and 11.0.12 fix.
+- go-web-service: the collector batches with the `queue_batch` processor, not `batch`, which
+  opentelemetry-collector-contrib 0.167.0 deprecates; its defaults send a batch at the same 8192
+  items or 200 ms. ai-hosting's collector, at 0.166.0, still runs `batch`
+  (`compose/otel-collector/otel-collector.yaml`), so ai-hosting's task makes the same change.
 
 ## Pending edits
 
@@ -199,3 +199,10 @@ slices 3/3 committed · standards ✓ · spec ✓ · editor —
   branches are gone from GitHub.
 - standards-lab · `roadmap/go-maintenance.toml`, the go-web-service summary: drop "the stale
   `origin/adopt` and `origin/architecture` branches removed".
+- standards-lab · `context/agent-layout.md`, "Defects": add that go-web-service's slab prints the
+  NATS URL whole in its connection errors (`tools/slab/events/broker.go`), any credentials in it
+  included, and has no flags for the credentials go-messaging/nats v0.11.0 takes.
+- standards-lab · `context/agent-layout.md`, "Defects": add that the development Grafana in
+  go-web-service and ai-hosting gives anonymous users the Admin role
+  (`compose/grafana/Dockerfile`), and that Grafana 13.3.2 and 13.4.0 warn that anonymous access
+  will support only the viewer role.
