@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** brief ready
-- **Task:** go-web-service
-- **Branch:** go-web-service
+- **State:** idle
+- **Task:** none
+- **Branch:** none
 
 ## Tasks
 
@@ -16,7 +16,7 @@
 8. [x] libraries-l2
 9. [x] docproc
 10. [x] libraries-l3
-11. [ ] go-web-service
+11. [x] go-web-service
 12. [ ] webappgen
 13. [ ] capstones
 14. [ ] ai-hosting
@@ -84,10 +84,6 @@ Each slice adds its own changelog entries.
 **Door**
 
 Two-way. The repository has no tags, and nothing requires it.
-
-## Progress
-
-slices 3/3 committed · standards ✓ · spec ✓ · editor ✓
 
 ## Decisions
 
