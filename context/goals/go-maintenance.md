@@ -18,120 +18,96 @@
 10. [x] libraries-l3
 11. [x] go-web-service
 12. [x] webappgen
-13. [ ] capstones
+13. [x] capstones
 14. [ ] ai-hosting
 
-## Task brief · webappgen
+## Task brief · capstones
 
 **Problem**
 
-webappgen trails its Go requirements, its tools, its workflow actions, and two of the layers its
-written projects pin. Its service-app kind still copies go-web-sdk-template v0.17.0, and the starter
-it writes still locks cross-spawn 7.0.6 and minimatch 11.0.9, which have published advisories. Its
-currency script isn't the shared one that every other Go repository now runs. Two claims are
-unproven: that the agent's argument-forwarding task survives macOS's bash 3.2, and that the browser
-pins work on macOS. The goal record and the agent-layout note each state one of these questions
-wrongly or too broadly.
+The three capstones trail the libraries this goal released. Bunrei holds docproc at v0.13.0, but every newer docproc and docinfer module requires v0.14.1. So Bunrei reads as text some content that Mikoshi already types as binary. Mikoshi and capstone-data-intelligence build pgvector 0.8.7, held for a task that no longer exists, and their existing databases must reach 1.0.0 without losing data. Bunrei and Mikoshi decode request bodies with go-web-sdk v0.21.0, so nothing tests the new 400 on invalid UTF-8 where callers send bodies. Mikoshi `web/` has three problems:
+- its lock holds cross-spawn and minimatch versions with published advisories;
+- its shell check step fails under macOS's bash 3.2;
+- two of its own code blocks would ignore the Code lines preference that the new layers add.
+
+No capstone runs the shared currency script, and Mikoshi's variant doesn't report its sqlint tool. Mikoshi and the integration root pin Bunrei's client and image, so Bunrei's release has to reach them.
 
 **Behaviors**
-1. Every pin currency reports is at its latest release:
-   - the CLI's Go module: go-core v0.15.0 and go-cli-sdk v0.5.0;
-   - the service-app kind: go-web-sdk-template `template/v0.18.0` and gonew's x/tools v0.54.0;
-   - every mise tool, with Go at 1.27.5, golangci-lint at 2.16.0, marathon at 0.27.0, and
-     chrome-headless-shell at 159.0.8154.59;
-   - the workflows' actions;
-   - every starter package and layer tag, with web-foundation at v0.6.0 and web-components at
-     v0.11.0.
-   rolldown moves to the version vite 8.4.2 accepts, and typescript stays inside typescript-eslint's
-   peer range. The starter's tool pins and the service-app kind's air pin still equal the CLI's.
-   Each Chrome platform's checksum and size match its downloaded archive.
-2. `mise run currency` runs sqlate's shared currency script, byte-identical, in its report mode. A
-   second script reports the template and gonew pins and the starter's packages and layer tags.
-   Currency fails when either script reports a trailing pin or fails. webappgen has no
-   `mise run upgrade`. The task's description and the contributor documentation say why: the
-   starter copies the CLI's tool pins, and Chrome's checksums are taken by hand.
-3. The starter's lock holds no cross-spawn below 7.1.2 and no minimatch below 11.0.12. An OSV query
-   of every package in the lock names no advisory.
-4. `new service-app` copies go-web-sdk-template v0.18.0 and writes the client into it. The written
-   service passes its check and serves the client, as before.
-5. `inject service-app` wires a v0.18.0 copy. A v0.17.0 copy is refused:
-   - nothing is written, and the run exits 1;
-   - every edit is printed;
-   - the differences named are the tool table and the check and integration CI jobs.
-6. In a written project, of either kind, the Settings dialog shows a fifth theme row, Code lines,
-   with wrap and scroll. A choice in it applies to the page and is stored at once, as the other
-   rows' choices are. On a short screen, at a wide and at a 390px width, the dialog stays on the
-   screen with its header in view, and its body scrolls. Nothing scrolls sideways. The written
-   project's own documentation and webappgen's describe the dialog's five rows.
-7. The agent's Go-step task, run by bash 3.2.57:
-   - runs every gate when given no arguments;
-   - runs only the named gates when given some.
-   A plain `"$@"` is tried there too, with and without arguments, and the session brief reports
-   all three results.
-8. The context states what the task proved:
-   - webappgen's capability map names template v0.18.0;
-   - the goal record drops the libraries-l2 claim that currency doesn't report `TemplatePin`;
-   - a pending edit narrows the agent-layout note's bash 3.2 item to what the probe showed;
-   - a pending edit records the shared script's macOS defects, `mapfile` and `sed -i -E`, for a
-     later task.
-9. The changelog's v0.5.0 section records:
-   - the upgrades;
-   - the Settings row;
-   - the template's move, with a migration line for a service copied from v0.17.0: run webappgen
-     v0.4.0, or bring its tool table and CI jobs to v0.18.0 first;
-   - the lock's advisories;
-   - the limit that a written service's `mise run currency` and `mise run upgrade` need bash 4 or
-     later on macOS.
-10. Otherwise the CLI's commands, flags, output, and the files each kind writes are unchanged.
+1. Every pin each capstone's currency reports is at its latest release, and no capstone keeps a hold:
+   - Bunrei, root and client: docproc v0.14.1, docinfer v0.9.0, go-web-sdk v0.22.0, and the storage, database, messaging, and sqlate modules; its docproc-mail pins at 0.2.1 and docproc-onenote at 0.1.3;
+   - Mikoshi: the same Go modules, its sqlint tool at v0.5.1, node 26.15.0, pnpm 12.29.0, web-components v0.11.0, and web-foundation v0.6.0;
+   - every capstone: the marathon plugin at 0.27.0, golangci-lint at 2.16.0, and uv at 0.13.14 where pinned.
+2. Bunrei's image changelog records docproc v0.14's narrower text routing as a break. Content that holds a control byte, or is neither UTF-8 nor windows-1252, now yields no text output.
+3. Shared currency script:
+   - Bunrei and capstone-data-intelligence run sqlate's shared currency script, byte-identical, in report and upgrade modes.
+   - Each also has a second script for its extra scans: Bunrei's image and tool release pins, and capstone-data-intelligence's PEP 723 script pins.
+   - Currency fails when either script reports a trailing pin or fails.
+   - Bunrei's upgrade also moves action and Dockerfile pins, and its separate upgrade task is gone.
+   - Mikoshi's variant also reports tool modules and a toolchain line.
+4. Mikoshi and capstone-data-intelligence build PostgreSQL with pgvector 1.0.0. Take a database created at 0.8.7, holding embeddings and their index. After Mikoshi starts against the rebuilt server, the database reports extension version 1.0.0, its rows are intact, and a search returns the same hits as before the update.
+5. Mikoshi's search keeps its relaxed iterative scan, set in each search transaction. Its documentation says why the explicit setting stays: the nearest-neighbour read re-sorts its candidates by exact distance, so pgvector 1.0.0's strict default would cost time and gain nothing.
+6. At least one of Bunrei's handlers and one of Mikoshi's refuse a JSON command body that holds invalid UTF-8 or an unpaired surrogate escape. The refusal is a 400 and changes nothing. Valid bodies decode as before.
+7. Mikoshi `web/`'s lock holds no cross-spawn below 7.1.2 and no minimatch below 11.0.12. An OSV query of every package in the lock names no advisory.
+8. Mikoshi `web/`'s shell check step runs under bash 3.2.57 and finds the same scripts as before.
+9. Code lines in Mikoshi's client:
+   - The Settings dialog shows a fifth row, Code lines, with wrap and scroll.
+   - The analysis origin's schema and a pending call's arguments follow that choice, as the chat thread's code blocks do.
+   - At 1280px and 390px wide, under each choice, nothing scrolls the page sideways: a wrapped block breaks its lines, and a scrolled block scrolls in its own box.
+   - The client's documentation describes the row and the two blocks.
+10. Mikoshi's marathon configuration waits on CI through its checks command, not inside merge.
+11. After Bunrei releases, Mikoshi requires client v0.4.1, and both stacks run Bunrei's image 0.2.0.
+12. The context states what the task changed:
+    - Mikoshi's goal record drops its pending edits on the older template currency script and on the dataset loader's docproc v0.14.0.
+    - Pending edits for the coordinator:
+      - narrow the agent-layout note's bash 3.2 item so it no longer names Mikoshi `web/`;
+      - update the capstones summary;
+      - settle bunrei-backlog's docproc v0.14.0 item and its upgrade-pins item;
+      - settle Mikoshi's backlog item on Bunrei's next image taking nats v0.10.1.
+    - No HOLDS line names the dropped pgvector-upgrade task.
+13. Bunrei's client changelog records v0.4.1. Its image changelog records v0.2.0, which carries Go 1.27.5, nats v0.10.1, the 400 on invalid UTF-8, the narrower routing, docproc-mail 0.2.1, and onenote's fix for GHSA-m4pm-6wqh-gmjr.
+14. Otherwise each service's API, events, and client screens are unchanged.
 
 **Test seams**
-- The repository's check and currency command, with `GOWORK=off`.
-- The integration tier, offline: `new` and `inject` for each kind, then the written project's check,
-  its browser tier included, and the written service's build, tests, and served client.
-- The written project's browser tier, at a wide and a 390px width.
-- The `bash:3.2.57-alpine3.25` container, running the agent task against a stub step script.
+- Each capstone's check and currency command, with `GOWORK=off`.
+- Bunrei's and Mikoshi's integration tiers, and Bunrei's image tier.
+- The handlers' unit tests, through HTTP.
+- A development stack started at pgvector 0.8.7, loaded and searched, then rebuilt at 1.0.0.
+- Mikoshi `web/`'s browser tier, and its screenshots at 1280px and 390px.
+- The `bash:3.2.57-alpine3.25` container, running the shell step.
 - OSV's batch query, over the regenerated lock.
-- Each Chrome archive, downloaded and hashed.
 
 **Slices**
-1. **Upgrade webappgen**, covering behaviors 1-6 and the context's capability map:
-   - the shared currency script beside webappgen's own, with their documentation;
-   - every pin;
-   - the template's new anchors, fixtures, goldens, and the tests' version literals;
-   - the two layers, with the Settings test and documentation;
-   - the regenerated lock, rerunning currency after vite moves so rolldown follows.
-   Done when:
+1. **Upgrade Bunrei**: behaviors 1–3 and 6 for Bunrei, with changelog entries under Unreleased. Done when currency exits 0 and the check, integration tier, and image tier pass.
+2. **Upgrade Mikoshi**: behaviors 1, 3–7, and 10 for Mikoshi. Done when:
    - currency exits 0;
    - OSV names no advisory in the lock;
    - the check and the integration tier pass;
-   - the Settings dialog's captures, at 1280px and at 390px wide on a 200px-tall screen, with all
-     five rows and the preview overflowing the body, show the header in view, the body scrolling,
-     and no sideways scroll.
-2. **The macOS proof:** behavior 7, each macOS Chrome archive hashed against its pin, and the record's
-   corrections in behavior 8. Done when the container's three runs are recorded, both macOS
-   checksums match, and the check passes.
-3. **Release prep:** the v0.5.0 section of behavior 9. Done when the check passes, and the release
-   workflow's pack script, run against a local tag, builds four binaries stamped v0.5.0. The tag is
-   then deleted, unpushed.
-
-Slice 1 adds its changelog entries under Unreleased, and slice 3 turns them into the v0.5.0 section.
+   - the stack proof of behavior 4 is recorded: the extension version before and after, the row counts, and the search's hits.
+3. **Upgrade capstone-data-intelligence**: behaviors 1, 3, and 4 there. Done when currency exits 0, the check passes, and the stack's Mikoshi 0.2.0 starts on the rebuilt server with its extension at 1.0.0.
+4. **Code lines and bash 3.2 in Mikoshi's client**: behaviors 8 and 9. Done when:
+   - the container run passes;
+   - the check passes;
+   - captures of the two blocks, with an over-long schema line and an over-long argument, at 1280px and 390px in wrap and in scroll, show nothing scrolling sideways;
+   - captures of the Settings dialog at both widths on a 200px-tall screen show its header in view, its body scrolling, and nothing scrolling sideways.
+5. **Context and Bunrei's release prep**: behaviors 12 and 13. Done when the check passes in each repository.
+6. **Pins**: behavior 11. It runs at SHIP, after Bunrei merges and releases, on Mikoshi's and capstone-data-intelligence's still-open branches.
+   - Checkpoint 1, before the slice starts: `client/v0.4.1` and `image/v0.2.0` are released, and the image the release workflow published can be pulled.
+   - Checkpoint 2, at its end: both repositories' checks pass and Mikoshi's currency exits 0. The two repositories then merge.
 
 **Out of scope**
-- Loosening `inject`'s exact-version anchors, so that a service that ran `mise run upgrade` can take
-  a client.
-- The starter's currency script ignoring a failed typescript-eslint lookup.
-- Fixing the shared currency script's `mapfile` and `sed -i -E` on macOS, in sqlate or its copies.
-- Adopting web-components' opt-in elements and properties, or a hold list, in the starter.
-- Waiting on, or gating the release on, the macOS workflow. The session brief reports its state.
+- The `sl-call-decisions` tag that Mikoshi's own component and web-components' both register.
+- CI for capstone-data-intelligence.
+- Bash 4 constructs in capstone-data-intelligence's scripts and in the shared script's copies.
+- pgvector 1.0.0's build on aarch64 musl.
+- A Mikoshi image release.
 
 **Door**
 
-One-way for the `v0.5.0` tag, which publishes binaries that `mise use` installs. Everything else
-is two-way.
+One-way for Bunrei's `client/v0.4.1` and `image/v0.2.0`, which publish a module version and an image. An updated development database is also one-way, because pgvector ships no downgrade path: going back means resetting its volume. Mikoshi and capstone-data-intelligence merge without tags, and their changes are two-way.
 
 **Release**
 
-`v0.5.0`
+- capstone-bunrei: `client/v0.4.1`, then `image/v0.2.0`.
 
 ## Decisions
 
@@ -141,33 +117,18 @@ is two-way.
   release; otherwise a patch for dependency bumps and fixes, a minor for features or breaks.
 - goal: the shared `scripts/currency.sh` is fixed in sqlate to report the go.mod `toolchain` line
   and Go tool modules, not every indirect requirement (rolling-currency.md); each later Go
-  repository copies it, and capstone-mikoshi patches its variant by hand.
-- goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
-  rechecked; Mikoshi's own pgvector-upgrade task is dropped.
+  repository copies it.
 - foundations: under `MISE_ENV=agent`, `mise config get` without `-f` reads `mise.agent.toml`, so a
   script that reads a pin names its file with `-f`.
 - go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
   hook or a fixed sleep; later Go repositories' event-wait fixes follow it.
 - goal: "test harness" and "agent harness" are both allowed, and prose qualifies "harness" where
   both meanings could apply; a container stack's task group names what runs (`blob:`, `db:`).
-- libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
-  surrogate escape. capstone-bunrei and capstone-mikoshi decode request bodies with it and pin
-  v0.21.0, so the capstones task takes the change with that upgrade.
 - docproc: under `go test -cover`, a tooltest stand-in sets `GOCOVERDIR` from the
   `-test.gocoverdir` value its link records. In a binary built with `-cover` but no counters
   (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
   "program not built with -cover". A repository whose tests re-execute the test binary as a
   stand-in follows this pattern.
-- capstones: capstone-bunrei takes docproc v0.14.1, its `storage/v0.2.0` and `postgres/v0.2.0`
-  (go-storage v0.9.0, sqlate v0.9.0, dialect v0.10.0), and docinfer v0.9.0 with its
-  `postgres/v0.2.0`; its docproc-mail pin moves to 0.2.1. It holds docproc at v0.13.0 over
-  v0.14.0's narrower text routing, which docinfer v0.9.0 also brings, so the capstones task's round
-  asks whether the hold ends.
-  capstone-mikoshi takes docproc v0.14.1 and docinfer v0.9.0, and capstone-data-intelligence takes
-  docproc v0.14.1.
-- libraries-l3: a web repository moves an indirect package in its lock when an advisory reaches it,
-  though currency doesn't report it. The capstones task does so for capstone-mikoshi `web/`'s lock,
-  which holds cross-spawn 7.0.6 and minimatch 11.0.9; 7.1.2 and 11.0.12 fix them.
 - go-web-service: the collector batches with the `queue_batch` processor, not `batch`, which
   opentelemetry-collector-contrib 0.167.0 deprecates; its defaults send a batch at the same 8192
   items or 200 ms. ai-hosting's collector, at 0.166.0, still runs `batch`
@@ -179,9 +140,17 @@ is two-way.
   plain `"$@"` and `${1+"$@"}` both forward zero and two arguments on bash 3.2.57, 4.0.44, and
   4.1.17, so a task needn't rewrite `"$@"` for macOS.
 - webappgen: bash 3.2 behavior is checked in the `bash:3.2.57-alpine3.25` container, as webappgen's
-  probe was; the capstones task checks Mikoshi `web/`'s `mapfile` there.
+  probe was.
 - webappgen: released on the Linux check without waiting on the macOS workflow, whose runner queue
   can hold it indefinitely; a macOS failure after the tag gets a patch release.
+- capstones: capstone-bunrei's docproc hold ended; it takes docproc v0.14.1 and records the
+  narrower text routing as a break in its image changelog.
+- capstones: Mikoshi keeps `hnsw.iterative_scan = relaxed_order`, set per search transaction, under
+  pgvector 1.0.0; its nearest-neighbour read re-sorts by exact distance.
+- capstones: capstone-bunrei and capstone-data-intelligence copy sqlate's shared currency script
+  byte-identical, each with a second script for its own scans.
+- capstones: a consumer's pin on a release this task tags moves in the same task, as a last slice
+  at SHIP after the release, rather than in a later task.
 
 ## Pending edits
 
@@ -189,24 +158,27 @@ is two-way.
   docs-corpus defects (the `fixtures` note in `email/generated/manifest.json`, and the probe
   minimums that copy the mise pins). `context/README.md`'s entry for the note then says "the
   agent-separation layout's defects", not "open question and defects".
+- standards-lab · `context/agent-layout.md`, "Defects": drop the items that no longer hold:
+  - go-core and sqlate waiting on CI inside `[remote] merge`; both wait through `[remote] checks`.
+  - `up` and `down` taking no group; go-storage's container tasks are now `blob:`, and
+    go-messaging's `db:`, `nats:`, and `stack:`.
+  - docproc's tooltest stand-ins under `go test -cover`, and `tools/ooxml`'s currency reporting
+    the root's pin.
+  - test data read across modules; go-ai and docinfer both skip when it is absent.
+  - go-web-service's stale branches; they are gone from GitHub.
 - standards-lab · `roadmap/v1.harness.toml`, `layout-lint`: replace "Until the linked note's
   question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
   that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
   tool's `.state/` beside `.agent/state/`.
-- standards-lab · `context/agent-layout.md`, "Defects": drop the item on go-core and sqlate
-  waiting on CI inside `[remote] merge`; both now wait through `[remote] checks`.
 - standards-lab · `context/agent-layout.md`, "Defects": replace the bash 3.2 item with "macOS's
-  bash 3.2 lacks `mapfile`, which the shared `scripts/currency.sh` runs in every mode, in sqlate and
-  each repository that copies it, webappgen and go-web-sdk-template included, as does
-  capstone-mikoshi `web/`'s shell step if Mikoshi supports macOS. The script's `upgrade` mode also
-  runs `sed -i -E`, which BSD sed is expected to reject; no BSD sed has run it. A later task fixes
-  both in sqlate's script and every copy." The webappgen task showed the `"$@"` half wrong.
+  bash 3.2 lacks `mapfile`, which the shared `scripts/currency.sh` runs in every mode, in sqlate,
+  each copy, and capstone-mikoshi's variant. Their `upgrade` mode and capstone-bunrei's
+  `scripts/currency-dockerfile.sh` also run `sed -i -E`, which BSD sed is expected to reject,
+  untested. A later task fixes both in sqlate's script and every copy." The webappgen task showed
+  the `"$@"` half wrong, and Mikoshi `web/`'s shell step dropped `mapfile`.
 - architecture · `standards/go-elemental/principles/release-and-ci.md`, "Containers for tests and
   development": "A test-only harness" becomes "A test-only stack", and "A harness's tasks"
   becomes "A stack's tasks".
-- standards-lab · `context/agent-layout.md`, "Defects": drop the item on `up` and `down` taking no
-  group; go-storage's container tasks are now `blob:`, and go-messaging's `db:`, `nats:`, and
-  `stack:`.
 - architecture · `standards/go-elemental/principles/tests-and-docs.md`, "Integration toolkits and
   harness rules": add that "harness" there means a test harness a suite builds on a toolkit; an
   agent harness is the other meaning, and prose qualifies the word where both could apply.
@@ -223,13 +195,8 @@ is two-way.
   total"; blobfs v0.9.0 counts with sqlate v0.9.0's one-row count.
 - standards-lab · `context/sqlate-library-support.md`: cull "A cheaper counted page on
   PostgreSQL"; sqlate v0.9.0 built it as the counted pattern itself, not an overlay.
-- standards-lab · `context/agent-layout.md`, "Defects": drop the item on docproc's tooltest
-  stand-ins under `go test -cover` and `tools/ooxml`'s currency reporting the root's pin.
 - standards-lab · `roadmap/go-maintenance.toml`, the docproc summary: name onenote_parser 2.1.1's
   fix for GHSA-m4pm-6wqh-gmjr beside the RUSTSEC patches.
-- standards-lab · `context/agent-layout.md`, "Defects": add that docproc's `tools/currency.sh` and
-  `tools/mail`'s `currency` and `upgrade` tasks match a hold's name as a regular expression;
-  `scripts/currency.sh` matches it literally since the docproc task.
 - standards-lab · `roadmap/go-maintenance.toml`, libraries-l3: `repos` becomes docinfer,
   web-tooling, web-foundation, web-icons, web-components, and web-app-sdk; `name` becomes "The
   third-layer libraries and the web repositories current"; `summary` becomes "docinfer's
@@ -237,31 +204,45 @@ is two-way.
   currency. The five web repositories lock cross-spawn and minimatch past their advisories and take
   their currency, and web-tooling and web-components return chrome-headless-shell to the Stable
   channel."
-- standards-lab · `roadmap/go-maintenance.toml`, the capstones summary: add "Mikoshi `web/`'s lock
-  moved past the cross-spawn and minimatch advisories".
-- standards-lab · `context/agent-layout.md`, "Defects": drop the item on test data read across
-  modules; go-ai and docinfer both skip when it is absent.
-- standards-lab · `context/agent-layout.md`, "Defects": add that the web repositories' currency
-  says nothing when the chrome-headless-shell pin is ahead of the Stable channel, since
-  `mise outdated` reports only older pins.
+- standards-lab · `roadmap/go-maintenance.toml`, the capstones summary becomes "capstone-bunrei's
+  docproc hold ended; it takes docproc v0.14.1 and records the narrower text routing as a break.
+  capstone-mikoshi and capstone-data-intelligence build pgvector 1.0.0, updating existing
+  databases, and Mikoshi keeps its relaxed HNSW scan. capstone-bunrei and
+  capstone-data-intelligence run the shared currency script. Mikoshi `web/`'s lock moved past the
+  cross-spawn and minimatch advisories, its shell step runs under bash 3.2, and its Settings dialog
+  has the Code lines row. Bunrei released `client/v0.4.1` and `image/v0.2.0`, which Mikoshi and
+  both stacks take. Each capstone took its currency."
 - architecture · `principles/rolling-currency.md`, "Which versions the principle covers", the
   paragraph on indirect dependencies: add a second exception, that an indirect package in a lock
   moves when a published advisory reaches it, to a release its dependents' ranges admit, though the
   currency report doesn't name it. The architect agreed at libraries-l3's brief.
-- standards-lab · `context/agent-layout.md`, "Defects": drop go-web-service's stale-branch item; the
-  branches are gone from GitHub.
 - standards-lab · `roadmap/go-maintenance.toml`, the go-web-service summary: drop "the stale
   `origin/adopt` and `origin/architecture` branches removed".
-- standards-lab · `context/agent-layout.md`, "Defects": add that go-web-service's slab prints the
-  NATS URL whole in its connection errors (`tools/slab/events/broker.go`), any credentials in it
-  included, and has no flags for the credentials go-messaging/nats v0.11.0 takes.
-- standards-lab · `context/agent-layout.md`, "Defects": add that the development Grafana in
-  go-web-service and ai-hosting gives anonymous users the Admin role
-  (`compose/grafana/Dockerfile`), and that Grafana 13.3.2 and 13.4.0 warn that anonymous access
-  will support only the viewer role.
-- standards-lab · `context/agent-layout.md`, "Defects": add that webappgen's `inject service-app`
-  anchors on go-web-sdk-template's exact tool versions (`internal/serviceapp/config.go`), so it
-  refuses a service that has run `mise run upgrade`.
-- standards-lab · `context/agent-layout.md`, "Defects": add that webappgen's starter
-  `scripts/currency.sh`, which every written project gets, ignores a failed lookup of
-  typescript-eslint's peer range or vite's rolldown range, each nested in another lookup.
+- standards-lab · `roadmap/capstone-graduation.toml`, `mikoshi-web-graduation`: add that Mikoshi's
+  `sl-call-decisions` gives way to web-components' (from spike-go-harness), which first gains the
+  calls a paused sub-agent waits on, the count across every agent, and the link to an agent still
+  waiting; that ends the two elements' tag clash, and Mikoshi's local `CodeLines` copy goes with it.
+- standards-lab · `roadmap/bunrei-backlog.toml`: drop the summary's last item, capstone-bunrei's
+  `upgrade` moving action and Dockerfile pins; the shared currency script's `upgrade` does.
+- standards-lab · `references.md`, capstone-mikoshi: add "Lineage: web-components e5c86d6
+  (v0.11.0), its `CodeLines`, copied to `web/src/components/code-lines.ts`."
+- standards-lab · `context/agent-layout.md`, "Defects": add these items:
+  - docproc's `tools/currency.sh` and `tools/mail`'s `currency` and `upgrade` tasks match a hold's
+    name as a regular expression; `scripts/currency.sh` matches it literally since the docproc
+    task.
+  - The web repositories' currency says nothing when the chrome-headless-shell pin is ahead of the
+    Stable channel, since `mise outdated` reports only older pins.
+  - go-web-service's slab prints the NATS URL whole in its connection errors
+    (`tools/slab/events/broker.go`), any credentials in it included, and has no flags for the
+    credentials go-messaging/nats v0.11.0 takes.
+  - The development Grafana in go-web-service and ai-hosting gives anonymous users the Admin role
+    (`compose/grafana/Dockerfile`), and Grafana 13.3.2 and 13.4.0 warn that anonymous access will
+    support only the viewer role.
+  - webappgen's `inject service-app` anchors on go-web-sdk-template's exact tool versions
+    (`internal/serviceapp/config.go`), so it refuses a service that has run `mise run upgrade`.
+  - webappgen's starter `scripts/currency.sh`, which every written project gets, ignores a failed
+    lookup of typescript-eslint's peer range or vite's rolldown range, each nested in another
+    lookup.
+  - capstone-bunrei's check runs no shellcheck and no shell tests, though
+    `scripts/currency-dockerfile.sh` is new.
+  - capstone-mikoshi's currency skips `compose/bunrei/Dockerfile`'s `FROM` pin.
