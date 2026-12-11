@@ -87,7 +87,7 @@ Two-way. The repository has no tags, and nothing requires it.
 
 ## Progress
 
-slices 2/3 committed · standards — · spec — · editor —
+slices 3/3 committed · standards — · spec — · editor —
 
 ## Decisions
 
