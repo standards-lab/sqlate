@@ -14,125 +14,134 @@
 6. [x] libraries-l1
 7. [x] sqlate-requirements
 8. [x] libraries-l2
-9. [ ] docproc
+9. [x] docproc
 10. [ ] libraries-l3
 11. [ ] go-web-service
 12. [ ] webappgen
 13. [ ] capstones
 14. [ ] ai-hosting
 
-## Task brief · libraries-l2
+## Task brief · docproc
 
 **Problem**
 
-sqlate v0.9.0 counts a page's total with a one-row count joined beside the page, so a page past
-the last, and an empty continued page, now report the total. blobfs still expects the old window
-count in its tests, its conformance suite, and its docs. blobfs and go-ai carry the shared currency
-script from before its fix. The two Go templates carry an older script, and their `upgrade` leaves
-action pins behind. go-ai's `infer` integration suite reads the root module's media across the
-module boundary and fails when that directory is absent, where tests-and-docs.md's unit-tier rule
-says it should skip. go-messaging, web-icons, and web-app-sdk trail their currency. None of these
-seven repositories requires another.
+docproc trails its currency. Two advisories reach its system tools:
+- onenote_parser 2.1.0 panics on a OneStore chunk reference that overflows (GHSA-m4pm-6wqh-gmjr).
+- serde_json 1.0.154 is affected by RUSTSEC-2026-0649/-0650/-0659, and its serde is yanked.
+
+Under `go test -cover`, a tooltest stand-in prints "GOCOVERDIR not set" to stderr. That breaks every
+test that reads a stand-in's stderr or version. `tools/ooxml`'s currency reports the root's pins as
+its own. The currency script misses a go.mod `toolchain` line and matches a hold's name as a regex.
+The storage and postgres modules require go-storage v0.8.0 and sqlate v0.8.0. Eight fully merged
+branches remain on origin, and one of them, `docproc`, has this task's branch name.
 
 **Behaviors**
-1. go-messaging's PostgreSQL module requires sqlint v0.5.1. Its changelog names the requirement
-   under Unreleased, and go-messaging tags nothing.
-2. blobfs's base module requires sqlate v0.9.0, with no exported API change.
-   - A counted page past the last, and an empty continued page, report the listing's total.
-     `NoTotal` means only that the request declined the count.
-   - The unit tests, the exported conformance suite, and the docs say the same.
-   - The base changelog carries a dated v0.9.0 entry that marks the new total as breaking and has
-     a "Requires" line.
-3. After `v0.9.0` releases, blobfs's PostgreSQL module requires blobfs v0.9.0, sqlate v0.9.0, the
-   PostgreSQL dialect v0.10.0, and sqlint v0.5.1.
-   - Its cost proof expects the key's index scan under a limit beside one aggregate count, with no
-     window.
-   - Its unit and integration suites pass.
-   - Its changelog carries a dated v0.7.0 entry that marks the requirements as breaking.
-4. After `postgres/v0.7.0` releases, blobfs's examples module requires blobfs v0.9.0, its
-   PostgreSQL module v0.7.0, go-storage v0.9.0, azureblob v0.8.0, and sqlate's current releases.
-   The examples still run.
-5. blobfs and go-ai run the shared currency script as sqlate has it, which reports the toolchain
-   line and Go tool modules.
-6. Each Go template's `currency` and `upgrade` run the shared script through `bash`, in its
-   `report` and `upgrade` modes, with an empty `HOLDS` list, and the old upgrade script is gone.
-   - `upgrade` moves the action pins in the template's workflows and in the repository's.
-   - The template's README lists the tasks as they now run.
-   - The template takes its currency: go-core v0.15.0, and go-web-sdk v0.22.0 (web) or go-cli-sdk
-     v0.5.0 (CLI).
-7. Each template's changelog carries a dated entry: v0.18.0 for the web template, v0.5.0 for the
-   CLI template.
-   - Each entry has a "Migrating" note for a generated project that takes the release: the new
-     task modes, the `HOLDS` list, and the removed upgrade script.
-   - The web template's note also names go-web-sdk v0.22.0's 400 from `web.DecodeJSON` on a body
-     with invalid UTF-8 or an unpaired surrogate escape.
-8. go-ai's `infer` takes go-cli-sdk v0.5.0.
-   - Its integration suite's media lookup skips when the root module's media directory is absent,
-     and names that directory. A medium missing while the directory is present still fails.
-   - Its changelog carries a dated v0.4.2 entry. go-ai's base module tags nothing.
-9. web-icons takes its currency. The octicon set stays held at its pin, and web-icons tags nothing.
-10. web-app-sdk takes its currency, and its test server takes go-core v0.15.0 and go-web-sdk
-    v0.22.0. web-app-sdk tags nothing.
-    - go-web-sdk now accepts an upload creation with no type. The upload test showing that a
-      server's problem document keeps every member now gets its 415 from a `Content-Type` that
-      isn't `type/subtype`.
-11. On each repository's main after its last merge, its currency exits 0 (for web-icons, it
-    reports only the held octicon set), and its check passes.
+1. The root module builds with Go 1.27.5 and requires x/text v0.45.0.
+   - Its exported images move to ffmpeg `9.0.2-cli-ls92` and gotenberg `9.13.0-libreoffice`.
+   - The ffprobe test image and seaweedfs 4.57 move too.
+   - Its changelog carries a dated v0.14.1 entry.
+2. docproc-onenote locks onenote_parser at exactly 2.1.1.
+   - A file whose chunk reference end overflows is refused with exit 3 and 2.1.1's message
+     "Malformed OneStore data: file chunk reference end overflows". It is no longer a caught panic.
+   - The envelope's guard tests still show a parser panic becoming a refusal.
+   - The README and notices name 2.1.1.
+   - typed-path stays held at 0.12.4, and the hold's reason names 2.1.1.
+3. docproc-mail, docproc-onenote, and their shared envelope lock serde 1.0.230 and serde_json
+   1.0.157. No advisory or yanked crate remains.
+   - docproc-mail takes cfb 0.17.0 and mail-parser 1.0.4, with its output unchanged.
+   - MimeKit and MsgKit stay held.
+4. Each tool's changelog folds its Unreleased entries into a dated entry: docproc-mail v0.2.1,
+   docproc-onenote v0.1.3. Each binary reports that version.
+5. The mise tools move to golangci-lint 2.16.0, shellcheck 0.12.0, claude-plugins 0.27.0, and
+   cargo-deny 0.22.3.
+   - The legacy and ODF test-data generators pass shellcheck 0.12.0's SC2337.
+   - Both workflows pin mise-action v5.6.0, without `cache_tasks`.
+6. The currency script reports and upgrades a go.mod `toolchain` line, and it matches a hold's name
+   literally.
+7. Under `go test -cover`, a stand-in reached through a tooltest link adds nothing to stderr, and
+   its coverage joins the test's.
+   - The link records the test binary's `-test.gocoverdir` value.
+   - The stand-in sets `GOCOVERDIR` from that value before it exits.
+8. The check guards behavior 7.
+   - tooltest's own package has a test that runs a stand-in through a link and expects empty stderr.
+   - The check runs that package under `go test -cover`.
+   - Without behavior 7, the check fails.
+9. `tools/ooxml`'s currency reports only its own pins.
+   - It filters out the root's pins by their source path.
+   - It uses mise's `--no-global` in place of the deprecated `--local`.
+   - It takes uv 0.13.14 and xunit.v3 4.0.4.
+   - `tools/ooxml` tags nothing.
+10. After `v0.14.1` releases, the storage module requires docproc v0.14.1, go-storage v0.9.0, and
+    go-storage's S3 module v0.4.0.
+    - Its unit and integration suites pass.
+    - Its changelog folds Unreleased into a dated v0.2.0 entry.
+    - That entry marks the requirements as breaking: go-storage v0.9.0 carries go-core v0.15.0's
+      `EventKind.Raise`.
+11. After `v0.14.1` releases, the postgres module requires docproc v0.14.1, sqlate v0.9.0, the
+    PostgreSQL dialect v0.10.0, and sqlint v0.5.1.
+    - Its unit and integration suites pass.
+    - Its dated v0.2.0 entry marks the requirements as breaking.
+12. After `v0.14.1` releases, `cmd/docproc` requires docproc v0.14.1, go-cli-sdk v0.5.0, and x/sys
+    v0.51.0.
+    - Its built-binary tier passes: the command line, run directory, and exit codes are unchanged.
+    - Its changelog folds Unreleased into a dated v0.2.10 entry.
+13. Before the task's branch is pushed, origin keeps none of `upload-types`, `ingest-fixes`,
+    `tool-packaging`, `docproc`, `docproc-settings`, `docproc-settings-require`, or the two
+    `sync-capstone.data-intelligence.*` branches.
+14. On main after the last merge, docproc's currency reports only the held typed-path, MimeKit, and
+    MsgKit, and the check passes.
 
 **Test seams**
-- Each repository's check, with `GOWORK=off` for the Go modules, and its currency command.
-- blobfs's integration run of its PostgreSQL module, against the compose database.
-- web-app-sdk's browser tier, against its test server.
-- go-ai's `infer` integration suite, run once without the root media to show the skip.
+- docproc's check with `GOWORK=off`, and its currency command, which runs each tool's currency.
+- Each Rust tool's test suite, including docproc-onenote's CLI refusal test.
+- tooltest's package under `go test -cover`, and the root's suites under `-cover`.
+- The storage and postgres integration suites, against the compose stack.
+- `cmd/docproc`'s built-binary tier.
 
 **Slices**
-1. **Upgrade go-messaging:** the PostgreSQL module moves to sqlint v0.5.1, with its Unreleased
-   entry. Done when currency exits 0 and the check passes.
-2. **Upgrade blobfs's base module:**
-   - the fixed shared script, the mise tools, and the action pin;
-   - sqlate v0.9.0 and the text module;
-   - the unit tests, the conformance suite, and the docs on the new total;
-   - the dated v0.9.0 entry.
+1. **Upgrade docproc:**
+   - the patched currency script;
+   - the mise tools and the generator fixes;
+   - the action pins;
+   - the images;
+   - the root's x/text;
+   - both Rust tools' locks, onenote_parser `=2.1.1`, and the CLI test, README, notices, and hold
+     reason that follow;
+   - the dated root v0.14.1, docproc-mail v0.2.1, and docproc-onenote v0.1.3 entries.
 
-   SHIP releases `v0.9.0` from this merge. Done when currency reports only the PostgreSQL and
-   examples items that wait on tags, with the check passing.
-3. **blobfs PostgreSQL requirement PR, after `v0.9.0`:** blobfs v0.9.0, sqlate v0.9.0, the dialect
-   v0.10.0, and sqlint v0.5.1; the cost proof without a window; the dated v0.7.0 entry. SHIP
-   releases `postgres/v0.7.0` from this merge. Done when the integration run passes, with the
-   check passing.
-4. **blobfs examples requirement PR, after `postgres/v0.7.0`:** the examples module's
-   requirements. Done when blobfs's currency exits 0 on main, with the check passing.
-5. **Upgrade go-web-sdk-template:** the shared script replaces the old two; the tasks and the
-   README follow; the template runs its new `upgrade`; the dated v0.18.0 entry carries its
-   Migrating note. Done when currency exits 0 and the check passes.
-6. **Upgrade go-cli-sdk-template:** the same changes, with the dated v0.5.0 entry. Done when
-   currency exits 0 and the check passes.
-7. **Upgrade go-ai:** the fixed shared script, the mise tools, `infer`'s go-cli-sdk v0.5.0, the
-   media skip, and `infer`'s dated v0.4.2 entry. Done when currency exits 0, the check passes, and
-   the suite skips with the root media absent.
-8. **Upgrade web-icons.** Done when currency reports only the held octicon set and the check
-   passes.
-9. **Upgrade web-app-sdk:** its currency, the test server's requirements, and the upload test's
-   new trigger. Done when currency exits 0 and the check passes.
+   Done when currency reports only the held items, `tools/ooxml`'s foreign pins, and the nested
+   modules' items that wait on `v0.14.1`, with the check passing.
+2. **Stand-ins under coverage:**
+   - the link records `-test.gocoverdir`, and the stand-in sets `GOCOVERDIR` from it;
+   - the stand-in test in tooltest's package;
+   - the check's `-cover` run of that package.
+
+   Done when the root's suites pass under `go test -cover` and the check passes.
+3. **`tools/ooxml`'s own currency:** the source-path filter, `--no-global`, uv, and xunit.v3. Done
+   when its currency exits 0 alone and the check passes.
+
+   SHIP releases `v0.14.1`, `tools/mail/v0.2.1`, and `tools/onenote/v0.1.3` from the merge of
+   slices 1-3, and confirms the tool tags' binary builds succeed.
+4. **Requirement PR after `v0.14.1`:** storage, postgres, and `cmd/docproc` take their requirements
+   and dated entries, as behaviors 10-12 say. SHIP releases `storage/v0.2.0`, `postgres/v0.2.0`,
+   and `cmd/docproc/v0.2.10` from this merge. Done when docproc's currency on main reports only the
+   held items, with the check and both integration suites passing.
 
 **Out of scope**
-- Releases of go-messaging, go-ai's base module, web-icons, and web-app-sdk.
-- Copying go-ai's media into `infer`.
-- docinfer's identical fix, which libraries-l3 takes.
-- webappgen's template pin and go-web-service's blobfs upgrade, which their own tasks take.
-- Making the shared script run under bash 3.2.
+- A release of `tools/ooxml`.
+- Moving typed-path, MimeKit, or MsgKit.
 - Adopting mise-action's `cache_tasks`.
+- Changing the go directive.
+- Taking these releases in docinfer or the capstones; libraries-l3 and capstones take them.
 
 **Door**
 
-The tags are one-way, as are the template releases that generated projects port. The requirement
-moves, the scripts, and the test changes are two-way.
+The six tags are one-way, and the two tool tags publish binaries. Deleting the merged branches loses
+only their names. The requirement moves, scripts, and tests are two-way.
 
 **Release**
-- blobfs: `v0.9.0`, `postgres/v0.7.0`
-- go-ai: `tools/infer/v0.4.2`
-- go-web-sdk-template: `template/v0.18.0`
-- go-cli-sdk-template: `template/v0.5.0`
+- docproc: `v0.14.1`, `tools/mail/v0.2.1`, `tools/onenote/v0.1.3`, `storage/v0.2.0`,
+  `postgres/v0.2.0`, `cmd/docproc/v0.2.10`
 
 ## Decisions
 
@@ -142,7 +151,7 @@ moves, the scripts, and the test changes are two-way.
   release; otherwise a patch for dependency bumps and fixes, a minor for features or breaks.
 - goal: the shared `scripts/currency.sh` is fixed in sqlate to report the go.mod `toolchain` line
   and Go tool modules, not every indirect requirement (rolling-currency.md); each later Go
-  repository copies it, and docproc and capstone-mikoshi patch their variants by hand.
+  repository copies it, and capstone-mikoshi patches its variant by hand.
 - goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
 - sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
@@ -164,6 +173,16 @@ moves, the scripts, and the test changes are two-way.
 - libraries-l2: go-web-sdk v0.21.0's upload handler accepts a creation with no `Content-Type`; a
   test needing a 415 sends one that isn't `type/subtype`. go-web-service's task takes this.
 - libraries-l2: go-web-service's task takes blobfs v0.9.0 and its PostgreSQL module v0.7.0.
+- docproc: under `go test -cover`, a tooltest stand-in sets `GOCOVERDIR` from the
+  `-test.gocoverdir` value its link records. In a binary built with `-cover` but no counters
+  (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
+  "program not built with -cover". A repository whose tests re-execute the test binary as a
+  stand-in follows this pattern.
+- libraries-l3: docinfer moves to docproc v0.14.1. Its root, `cmd/docinfer`, and acceptance
+  modules require v0.14.0, and its postgres module requires v0.13.0 indirectly.
+- capstones: capstone-bunrei takes docproc v0.14.1, `storage/v0.2.0`, and `postgres/v0.2.0`
+  (go-storage v0.9.0, sqlate v0.9.0, dialect v0.10.0), and its docproc-mail pin moves to 0.2.1;
+  capstone-mikoshi and capstone-data-intelligence take docproc v0.14.1.
 
 ## Pending edits
 
@@ -206,3 +225,10 @@ moves, the scripts, and the test changes are two-way.
   total"; blobfs v0.9.0 counts with sqlate v0.9.0's one-row count.
 - standards-lab · `context/sqlate-library-support.md`: cull "A cheaper counted page on
   PostgreSQL"; sqlate v0.9.0 built it as the counted pattern itself, not an overlay.
+- standards-lab · `context/agent-layout.md`, "Defects": drop the item on docproc's tooltest
+  stand-ins under `go test -cover` and `tools/ooxml`'s currency reporting the root's pin.
+- standards-lab · `roadmap/go-maintenance.toml`, the docproc summary: name onenote_parser 2.1.1's
+  fix for GHSA-m4pm-6wqh-gmjr beside the RUSTSEC patches.
+- standards-lab · `context/agent-layout.md`, "Defects": add that docproc's `tools/currency.sh` and
+  `tools/mail`'s `currency` and `upgrade` tasks match a hold's name as a regular expression;
+  `scripts/currency.sh` matches it literally since the docproc task.
