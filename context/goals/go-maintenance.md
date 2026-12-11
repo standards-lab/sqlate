@@ -1,6 +1,6 @@
 # goal · go-maintenance
 
-- **State:** building
+- **State:** brief ready
 - **Task:** libraries-l3
 - **Branch:** libraries-l3
 
@@ -122,7 +122,8 @@ The three docinfer tags are one-way. Everything else is two-way.
 
 ## Progress
 
-slices 7/8 committed (slice 8 waits on the `v0.9.0` tag) · standards — · spec — · editor —
+slices 7/8 committed (slice 8 waits on the `v0.9.0` tag) · standards ✓ (2 fixes) · spec ✓ (no gaps) ·
+editor ✓
 
 ## Decisions
 
@@ -145,9 +146,6 @@ slices 7/8 committed (slice 8 waits on the `v0.9.0` tag) · standards — · spe
   both meanings could apply; a container stack's task group names what runs (`blob:`, `db:`).
 - libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
   surrogate escape; go-web-service's task takes it with that upgrade.
-- libraries-l2: an integration suite in a nested module that reads the root module's test data
-  skips when that data is absent and names it; a file missing while the data is present fails.
-  docinfer's `cmd/docinfer` follows in libraries-l3.
 - libraries-l2: webappgen pins the web template in its source (`TemplatePin`, `v0.17.0`), which
   currency doesn't report; webappgen's task moves it to `template/v0.18.0` and adapts to the new
   task modes.
@@ -159,23 +157,24 @@ slices 7/8 committed (slice 8 waits on the `v0.9.0` tag) · standards — · spe
   (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
   "program not built with -cover". A repository whose tests re-execute the test binary as a
   stand-in follows this pattern.
-- libraries-l3: docinfer moves to docproc v0.14.1. Its root, `cmd/docinfer`, and acceptance
-  modules require v0.14.0, and its postgres module requires v0.13.0 indirectly.
-- capstones: capstone-bunrei takes docproc v0.14.1, `storage/v0.2.0`, and `postgres/v0.2.0`
-  (go-storage v0.9.0, sqlate v0.9.0, dialect v0.10.0), and its docproc-mail pin moves to 0.2.1;
-  capstone-mikoshi and capstone-data-intelligence take docproc v0.14.1.
-- libraries-l3: widened by the architect to web-tooling, web-foundation, web-icons, and
-  web-app-sdk, whose locks held the same advisories as web-components'. The web repositories move
-  an indirect package in the lock when an advisory reaches it, though currency doesn't report it;
-  webappgen's task does the same for its starter's lock (cross-spawn 7.1.2, minimatch 11.0.12).
-- libraries-l3: docinfer's base releases v0.9.0, not v0.8.1: docproc v0.14.0's breaking change to
-  text routing reaches a host through docinfer, though docinfer's own API is unchanged.
+- capstones: capstone-bunrei takes docproc v0.14.1, its `storage/v0.2.0` and `postgres/v0.2.0`
+  (go-storage v0.9.0, sqlate v0.9.0, dialect v0.10.0), and docinfer v0.9.0 with its
+  `postgres/v0.2.0`; its docproc-mail pin moves to 0.2.1. It holds docproc at v0.13.0 over
+  v0.14.0's narrower text routing, which docinfer v0.9.0 also brings, so the capstones task's round
+  asks whether the hold ends.
+  capstone-mikoshi takes docproc v0.14.1 and docinfer v0.9.0, and capstone-data-intelligence takes
+  docproc v0.14.1.
+- libraries-l3: a web repository moves an indirect package in its lock when an advisory reaches it,
+  though currency doesn't report it. webappgen's task does the same for its starter's lock, and the
+  capstones task for capstone-mikoshi `web/`'s; both lock cross-spawn 7.0.6 and minimatch 11.0.9,
+  which 7.1.2 and 11.0.12 fix.
 
 ## Pending edits
 
 - standards-lab · `context/agent-layout.md`: drop the "Second mise profiles" section and the two
   docs-corpus defects (the `fixtures` note in `email/generated/manifest.json`, and the probe
-  minimums that copy the mise pins).
+  minimums that copy the mise pins). `context/README.md`'s entry for the note then says "the
+  agent-separation layout's defects", not "open question and defects".
 - standards-lab · `roadmap/v1.harness.toml`, `layout-lint`: replace "Until the linked note's
   question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
   that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
@@ -215,10 +214,13 @@ slices 7/8 committed (slice 8 waits on the `v0.9.0` tag) · standards — · spe
 - standards-lab · `roadmap/go-maintenance.toml`, libraries-l3: `repos` becomes docinfer,
   web-tooling, web-foundation, web-icons, web-components, and web-app-sdk; `name` becomes "The
   third-layer libraries and the web repositories current"; `summary` becomes "docinfer's
-  `cmd/docinfer` tests skip when the root's test data is absent; docinfer takes its currency. The
-  five web repositories lock cross-spawn and minimatch past their advisories and take their
-  currency, and web-tooling and web-components return chrome-headless-shell to the Stable channel."
+  `cmd/docinfer` integration suite skips when the root's test data is absent; docinfer takes its
+  currency. The five web repositories lock cross-spawn and minimatch past their advisories and take
+  their currency, and web-tooling and web-components return chrome-headless-shell to the Stable
+  channel."
 - standards-lab · `roadmap/go-maintenance.toml`, the webappgen summary: add "its starter's lock
+  moved past the cross-spawn and minimatch advisories".
+- standards-lab · `roadmap/go-maintenance.toml`, the capstones summary: add "Mikoshi `web/`'s lock
   moved past the cross-spawn and minimatch advisories".
 - standards-lab · `context/agent-layout.md`, "Defects": drop the item on test data read across
   modules; go-ai and docinfer both skip when it is absent.
