@@ -145,8 +145,11 @@ only their names. The requirement moves, scripts, and tests are two-way.
 
 ## Progress
 
-slices 0/4 committed · standards — · spec — · editor —
+slices 3/4 committed · slice 4 runs at SHIP after `v0.14.1`, on `docproc-fix` · standards ✓ · spec
+✓ (round 2) · editor ✓
 - origin's eight merged branches were already gone when BUILD began; behavior 13 holds.
+- spec round 1: behavior 7 failed for a test-only package run alone under `-cover`; adc77f1 fixed
+  it, and round 2 passed.
 
 ## Decisions
 
@@ -156,7 +159,7 @@ slices 0/4 committed · standards — · spec — · editor —
   release; otherwise a patch for dependency bumps and fixes, a minor for features or breaks.
 - goal: the shared `scripts/currency.sh` is fixed in sqlate to report the go.mod `toolchain` line
   and Go tool modules, not every indirect requirement (rolling-currency.md); each later Go
-  repository copies it, and docproc and capstone-mikoshi patch their variants by hand.
+  repository copies it, and capstone-mikoshi patches its variant by hand.
 - goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
 - sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
@@ -178,11 +181,11 @@ slices 0/4 committed · standards — · spec — · editor —
 - libraries-l2: go-web-sdk v0.21.0's upload handler accepts a creation with no `Content-Type`; a
   test needing a 415 sends one that isn't `type/subtype`. go-web-service's task takes this.
 - libraries-l2: go-web-service's task takes blobfs v0.9.0 and its PostgreSQL module v0.7.0.
-- docproc: a tooltest stand-in under `go test -cover` sets `GOCOVERDIR` from the
-  `-test.gocoverdir` value its link records, so its coverage joins the test's and nothing reaches
-  stderr. A repository whose tests re-execute the test binary as a stand-in follows this pattern.
-- docproc: onenote_parser is locked at `=2.1.1`. typed-path stays held at 0.12.4 because 2.1.1
-  still requires `^0.12.3`.
+- docproc: under `go test -cover`, a tooltest stand-in sets `GOCOVERDIR` from the
+  `-test.gocoverdir` value its link records. In a binary built with `-cover` but no counters
+  (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
+  "program not built with -cover". A repository whose tests re-execute the test binary as a
+  stand-in follows this pattern.
 - libraries-l3: docinfer moves to docproc v0.14.1. Its root, `cmd/docinfer`, and acceptance
   modules require v0.14.0, and its postgres module requires v0.13.0 indirectly.
 - capstones: capstone-bunrei takes docproc v0.14.1, `storage/v0.2.0`, and `postgres/v0.2.0`
@@ -232,5 +235,8 @@ slices 0/4 committed · standards — · spec — · editor —
   PostgreSQL"; sqlate v0.9.0 built it as the counted pattern itself, not an overlay.
 - standards-lab · `context/agent-layout.md`, "Defects": drop the item on docproc's tooltest
   stand-ins under `go test -cover` and `tools/ooxml`'s currency reporting the root's pin.
-- standards-lab · `roadmap/go-maintenance.toml`, the docproc summary: name the onenote_parser 2.1.1
-  advisory (GHSA-m4pm-6wqh-gmjr) beside the RUSTSEC patches.
+- standards-lab · `roadmap/go-maintenance.toml`, the docproc summary: name onenote_parser 2.1.1's
+  fix for GHSA-m4pm-6wqh-gmjr beside the RUSTSEC patches.
+- standards-lab · `context/agent-layout.md`, "Defects": add that docproc's `tools/currency.sh` and
+  `tools/mail`'s `currency` and `upgrade` tasks match a hold's name as a regular expression;
+  `scripts/currency.sh` matches it literally since the docproc task.
