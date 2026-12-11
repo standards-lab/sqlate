@@ -122,7 +122,7 @@ The three docinfer tags are one-way. Everything else is two-way.
 
 ## Progress
 
-slices 0/8 committed · standards — · spec — · editor —
+slices 7/8 committed (slice 8 waits on the `v0.9.0` tag) · standards — · spec — · editor —
 
 ## Decisions
 
