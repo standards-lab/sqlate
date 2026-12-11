@@ -135,7 +135,12 @@ is two-way.
 
 ## Progress
 
-slices 0/3 committed · standards — · spec — · editor —
+slices 3/3 committed · standards ✓ · spec ✓ · editor ✓
+- slice 2: `.agent/mise-tasks/check/go`'s `${1+"$@"}` and a plain `"$@"` each forward no arguments
+  and two arguments correctly under bash 3.2.57, 4.0.44, and 4.1.17 (`bash:<v>` containers, stub
+  step script); `mapfile` fails under 3.2 (exit 127). The macOS Chrome archives' sha256 and sizes
+  match the pins. BSD sed's `-i -E` wasn't checked: no BSD sed here.
+- slice 3: `scripts/pack.sh v0.5.0` on a local, deleted tag built four binaries stamped v0.5.0.
 
 ## Decisions
 
@@ -157,9 +162,6 @@ slices 0/3 committed · standards — · spec — · editor —
 - libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
   surrogate escape. capstone-bunrei and capstone-mikoshi decode request bodies with it and pin
   v0.21.0, so the capstones task takes the change with that upgrade.
-- libraries-l2: webappgen pins the web template in its source (`TemplatePin`, `v0.17.0`), which
-  currency doesn't report; webappgen's task moves it to `template/v0.18.0` and adapts to the new
-  task modes.
 - docproc: under `go test -cover`, a tooltest stand-in sets `GOCOVERDIR` from the
   `-test.gocoverdir` value its link records. In a binary built with `-cover` but no counters
   (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
@@ -173,21 +175,20 @@ slices 0/3 committed · standards — · spec — · editor —
   capstone-mikoshi takes docproc v0.14.1 and docinfer v0.9.0, and capstone-data-intelligence takes
   docproc v0.14.1.
 - libraries-l3: a web repository moves an indirect package in its lock when an advisory reaches it,
-  though currency doesn't report it. webappgen's task does the same for its starter's lock, and the
-  capstones task for capstone-mikoshi `web/`'s; both lock cross-spawn 7.0.6 and minimatch 11.0.9,
-  which 7.1.2 and 11.0.12 fix.
+  though currency doesn't report it. The capstones task does so for capstone-mikoshi `web/`'s lock,
+  which holds cross-spawn 7.0.6 and minimatch 11.0.9; 7.1.2 and 11.0.12 fix them.
 - go-web-service: the collector batches with the `queue_batch` processor, not `batch`, which
   opentelemetry-collector-contrib 0.167.0 deprecates; its defaults send a batch at the same 8192
   items or 200 ms. ai-hosting's collector, at 0.166.0, still runs `batch`
   (`compose/otel-collector/otel-collector.yaml`), so ai-hosting's task makes the same change.
-- webappgen: runs sqlate's shared `scripts/currency.sh`, byte-identical, in its report mode, beside a
-  second script for the template and gonew pins and the starter's packages; no `mise run upgrade`,
-  since the starter copies the root's tool pins and Chrome's checksums are taken by hand.
-- webappgen: takes go-web-sdk-template `template/v0.18.0`, though its `scripts/currency.sh` fails
-  under macOS's bash 3.2 (`mapfile`, BSD sed's `-i -E`); the fix belongs in sqlate's shared script
-  and every copy, in a later task.
-- webappgen: bash 3.2 behavior is checked in the `bash:3.2.57-alpine3.25` container; the capstones
-  task's check of Mikoshi `web/`'s `mapfile` uses the same container.
+- webappgen: the shared `scripts/currency.sh` fails under macOS's bash 3.2 on `mapfile` in every
+  mode, and its `upgrade` mode is expected, unverified, to fail on BSD sed's `-i -E`; webappgen and
+  template v0.18.0 ship it anyway, and a later task fixes sqlate's script and every copy.
+- webappgen: falsified, that `"$@"` under `set -u` fails given no arguments before bash 4.1. A
+  plain `"$@"` and `${1+"$@"}` both forward zero and two arguments on bash 3.2.57, 4.0.44, and
+  4.1.17, so a task needn't rewrite `"$@"` for macOS.
+- webappgen: bash 3.2 behavior is checked in the `bash:3.2.57-alpine3.25` container, as webappgen's
+  probe was; the capstones task checks Mikoshi `web/`'s `mapfile` there.
 - webappgen: released on the Linux check without waiting on the macOS workflow, whose runner queue
   can hold it indefinitely; a macOS failure after the tag gets a patch release.
 
@@ -203,10 +204,12 @@ slices 0/3 committed · standards — · spec — · editor —
   tool's `.state/` beside `.agent/state/`.
 - standards-lab · `context/agent-layout.md`, "Defects": drop the item on go-core and sqlate
   waiting on CI inside `[remote] merge`; both now wait through `[remote] checks`.
-- standards-lab · `context/agent-layout.md`, "Defects", the bash 3.2 item: replace "which
-  capstone-mikoshi `web/`'s shell step uses, if Mikoshi supports macOS" with "which the shared
-  `scripts/currency.sh` uses, in sqlate, go-core, and each Go repository that copies it, as does
-  capstone-mikoshi `web/`'s shell step if Mikoshi supports macOS".
+- standards-lab · `context/agent-layout.md`, "Defects": replace the bash 3.2 item with "macOS's
+  bash 3.2 lacks `mapfile`, which the shared `scripts/currency.sh` runs in every mode, in sqlate and
+  each repository that copies it, webappgen and go-web-sdk-template included, as does
+  capstone-mikoshi `web/`'s shell step if Mikoshi supports macOS. The script's `upgrade` mode also
+  runs `sed -i -E`, which BSD sed is expected to reject; no BSD sed has run it. A later task fixes
+  both in sqlate's script and every copy." The webappgen task showed the `"$@"` half wrong.
 - architecture · `standards/go-elemental/principles/release-and-ci.md`, "Containers for tests and
   development": "A test-only harness" becomes "A test-only stack", and "A harness's tasks"
   becomes "A stack's tasks".
@@ -219,8 +222,11 @@ slices 0/3 committed · standards — · spec — · editor —
 - standards-lab · `roadmap/go-maintenance.toml`, the libraries-l2 summary: "go-ai's `tools/infer`
   tests stop reading test data across modules" becomes "go-ai's `tools/infer` integration suite
   skips when the root's test data is absent".
-- standards-lab · `roadmap/go-maintenance.toml`, the webappgen summary: add "its
-  go-web-sdk-template pin moved to `template/v0.18.0`".
+- standards-lab · `roadmap/go-maintenance.toml`, the webappgen summary becomes "Its agent task's
+  `"$@"` proved under bash 3.2; its go-web-sdk-template pin moved to `template/v0.18.0`; its
+  starter took web-foundation v0.6.0 and web-components v0.11.0, with the Settings dialog's Code
+  lines row, and its lock moved past the cross-spawn and minimatch advisories; it took the shared
+  currency script and its currency."
 - standards-lab · `context/blobfs-composition.md`, "An exact total reads the whole directory":
   "The window count that produces an exact total" becomes "The count that produces an exact
   total"; blobfs v0.9.0 counts with sqlate v0.9.0's one-row count.
@@ -240,8 +246,6 @@ slices 0/3 committed · standards — · spec — · editor —
   currency. The five web repositories lock cross-spawn and minimatch past their advisories and take
   their currency, and web-tooling and web-components return chrome-headless-shell to the Stable
   channel."
-- standards-lab · `roadmap/go-maintenance.toml`, the webappgen summary: add "its starter's lock
-  moved past the cross-spawn and minimatch advisories".
 - standards-lab · `roadmap/go-maintenance.toml`, the capstones summary: add "Mikoshi `web/`'s lock
   moved past the cross-spawn and minimatch advisories".
 - standards-lab · `context/agent-layout.md`, "Defects": drop the item on test data read across
@@ -264,3 +268,9 @@ slices 0/3 committed · standards — · spec — · editor —
   go-web-service and ai-hosting gives anonymous users the Admin role
   (`compose/grafana/Dockerfile`), and that Grafana 13.3.2 and 13.4.0 warn that anonymous access
   will support only the viewer role.
+- standards-lab · `context/agent-layout.md`, "Defects": add that webappgen's `inject service-app`
+  anchors on go-web-sdk-template's exact tool versions (`internal/serviceapp/config.go`), so it
+  refuses a service that has run `mise run upgrade`.
+- standards-lab · `context/agent-layout.md`, "Defects": add that webappgen's starter
+  `scripts/currency.sh`, which every written project gets, ignores a failed lookup of
+  typescript-eslint's peer range or vite's rolldown range, each nested in another lookup.
