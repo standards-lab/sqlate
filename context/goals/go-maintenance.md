@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** brief ready
-- **Task:** libraries-l3
-- **Branch:** libraries-l3
+- **State:** idle
+- **Task:** none
+- **Branch:** none
 
 ## Tasks
 
@@ -15,7 +15,7 @@
 7. [x] sqlate-requirements
 8. [x] libraries-l2
 9. [x] docproc
-10. [ ] libraries-l3
+10. [x] libraries-l3
 11. [ ] go-web-service
 12. [ ] webappgen
 13. [ ] capstones
@@ -120,11 +120,6 @@ The three docinfer tags are one-way. Everything else is two-way.
 **Release**
 - docinfer: `v0.9.0`, `postgres/v0.2.0`, `cmd/docinfer/v0.5.1`
 
-## Progress
-
-slices 7/8 committed (slice 8 waits on the `v0.9.0` tag) · standards ✓ (2 fixes) · spec ✓ (no gaps) ·
-editor ✓
-
 ## Decisions
 
 - goal: a task groups only repositories that don't depend on each other, heavy repositories alone;
@@ -227,3 +222,7 @@ editor ✓
 - standards-lab · `context/agent-layout.md`, "Defects": add that the web repositories' currency
   says nothing when the chrome-headless-shell pin is ahead of the Stable channel, since
   `mise outdated` reports only older pins.
+- architecture · `principles/rolling-currency.md`, "Which versions the principle covers", the
+  paragraph on indirect dependencies: add a second exception, that an indirect package in a lock
+  moves when a published advisory reaches it, to a release its dependents' ranges admit, though the
+  currency report doesn't name it. The architect agreed at libraries-l3's brief.
