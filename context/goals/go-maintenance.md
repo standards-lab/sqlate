@@ -1,6 +1,6 @@
 # goal · go-maintenance
 
-- **State:** building
+- **State:** brief ready
 - **Task:** go-web-service
 - **Branch:** go-web-service
 
