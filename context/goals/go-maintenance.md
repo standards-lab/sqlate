@@ -1,6 +1,6 @@
 # goal · go-maintenance
 
-- **State:** building
+- **State:** brief ready
 - **Task:** webappgen
 - **Branch:** webappgen
 
