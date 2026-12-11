@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** building
-- **Task:** docproc
-- **Branch:** docproc
+- **State:** idle
+- **Task:** none
+- **Branch:** none
 
 ## Tasks
 
@@ -14,7 +14,7 @@
 6. [x] libraries-l1
 7. [x] sqlate-requirements
 8. [x] libraries-l2
-9. [ ] docproc
+9. [x] docproc
 10. [ ] libraries-l3
 11. [ ] go-web-service
 12. [ ] webappgen
@@ -142,14 +142,6 @@ only their names. The requirement moves, scripts, and tests are two-way.
 **Release**
 - docproc: `v0.14.1`, `tools/mail/v0.2.1`, `tools/onenote/v0.1.3`, `storage/v0.2.0`,
   `postgres/v0.2.0`, `cmd/docproc/v0.2.10`
-
-## Progress
-
-slices 3/4 committed · slice 4 runs at SHIP after `v0.14.1`, on `docproc-fix` · standards ✓ · spec
-✓ (round 2) · editor ✓
-- origin's eight merged branches were already gone when BUILD began; behavior 13 holds.
-- spec round 1: behavior 7 failed for a test-only package run alone under `-cover`; adc77f1 fixed
-  it, and round 2 passed.
 
 ## Decisions
 
