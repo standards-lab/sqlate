@@ -16,109 +16,74 @@
 8. [x] libraries-l2
 9. [x] docproc
 10. [x] libraries-l3
-11. [ ] go-web-service
+11. [x] go-web-service
 12. [ ] webappgen
 13. [ ] capstones
 14. [ ] ai-hosting
 
-## Task brief · libraries-l3
+## Task brief · go-web-service
 
 **Problem**
 
-docinfer trails its currency. Its base and nested modules hold unreleased requirement changes, and
-its currency script can't see a go.mod `toolchain` line or a Go tool module. The command's
-integration suite fails, rather than skips, when the base module's test data is absent.
-
-All five web repositories lock cross-spawn 7.0.6 and minimatch 11.0.9, which have four published
-advisories (one critical, two high, one low). Both arrive through ESLint's tooling and reach no
-consumer. web-tooling and web-components pin a test browser ahead of Chrome for Testing's Stable
-channel, which currency can't report. Four of the five also trail by a pin or two.
+go-web-service trails every workspace library this goal has released, along with its toolchain, its
+OpenTelemetry modules, and three development images. It builds a retracted indirect lz4 release, and
+its currency script can't see a go.mod `toolchain` line or a Go tool module. Two of the upgrades
+change what its API answers, which its tests and documentation don't yet say.
 
 **Behaviors**
-1. docinfer's mise tools are marathon 0.27.0 and golangci-lint 2.16.0.
-2. docinfer's currency script is byte-identical to sqlate's. It reports and upgrades `toolchain`
-   lines and Go tool modules, and the development docs and task descriptions say so.
-3. docinfer's base module requires docproc v0.14.1, with its exported API unchanged.
-   - Its dated v0.9.0 entry folds in Unreleased and marks the docproc requirement as breaking.
-   - The entry says why: since docproc v0.14.0, content with control bytes, or in neither UTF-8 nor
-     windows-1252, no longer routes as text.
-4. The command's integration suite handles the base module's test data in three cases:
-   - the data directory is absent and the run needs a medium: the scenario skips, naming the
-     directory, before it sends any request;
-   - the directory is present and a file is missing: the scenario fails, naming the file;
-   - the run has neither vision nor transcription: it needs no medium, and doesn't skip.
-5. After `v0.9.0` releases, the postgres module requires docinfer v0.9.0, sqlate v0.9.0, the
-   PostgreSQL dialect v0.10.0, and sqlint v0.5.1.
-   - Its unit and integration suites pass.
-   - Its dated v0.2.0 entry marks the sqlate and dialect requirements as breaking.
-   - Its README's install line names v0.2.0.
-6. After `v0.9.0` releases, the command requires docinfer v0.9.0, docproc v0.14.1, and go-cli-sdk
-   v0.5.0.
-   - Its command line, output directory, and exit codes are unchanged.
-   - Its dated v0.5.1 entry keeps the note that each cached transcript misses once and is
-     transcribed again.
-7. The acceptance module takes docinfer v0.9.0 and docproc v0.14.1, and is never tagged.
-8. web-tooling, web-foundation, web-icons, web-components, and web-app-sdk lock cross-spawn 7.1.2
-   and minimatch 11.0.12, or later releases their dependents' ranges admit. The OSV database lists
-   no advisory for any package in the five locks.
-9. web-tooling and web-components pin the chrome-headless-shell version Chrome for Testing's Stable
-   channel names, read from the channel list at BUILD (159.0.8154.59 on 2026-12-11).
-   - Each platform's checksum and size are those of that version's download.
-   - The installed browser reports the pinned version.
-10. The trailing web pins move:
-    - pnpm 12.29.0 in web-tooling, web-foundation, web-icons, and web-app-sdk;
-    - `@types/node` 26.6.12 in web-tooling;
-    - eslint-plugin-import-x 4.20.0 in web-foundation, web-icons, and web-app-sdk;
-    - web-icons' octicon set stays held at 1.2.40.
-11. Each web repository's built package is identical to the one its main builds today. Each records
-    the change under Unreleased and tags nothing.
-12. On main after the last merge, currency exits 0 in all six repositories, reporting only
-    web-icons' held octicon set, and every check passes.
+1. Every pin currency reports is at its latest release, in both the service's module and slab's. The
+   Go toolchain is 1.27.5, golangci-lint 2.16.0, and marathon 0.27.0.
+2. The currency script is byte-identical to sqlate's. It reports and upgrades `toolchain` lines and
+   Go tool modules, and the task descriptions and documentation say so.
+3. Neither module's build list holds the retracted lz4 v4.1.28.
+4. A listing page past the last reports the collection's `total`, with no items, for organizations
+   and for documents. The API documentation says so.
+5. A JSON command body with invalid UTF-8 or an unpaired surrogate escape answers 400, on a plain
+   command and on an organization transfer, which decodes its own body. The API documentation says
+   so, and slab's problems scenario shows it.
+6. The configuration documentation lists the NATS `user`, `password`, `token`, and `creds_file`
+   settings with their environment overrides. It says that only one form of credentials is allowed,
+   and that the password and token belong in the secrets layer.
+7. The development collector batches traces, metrics, and logs with the `queue_batch` processor, and
+   starts without a deprecation warning for `batch`. Traces, metrics, and logs from the service
+   still reach Tempo, Mimir, and Loki.
+8. The tests that a state reset waits for a running sweep, and that the relay waits on the gate, use
+   `testing/synctest` instead of a fixed sleep. Each fails when its wait is removed. If the relay
+   test's connection to a closed port can't run in a bubble, that test keeps its sleep and the
+   session brief says why.
+9. The changelog's Unreleased section records the upgrades, the two API changes, the request
+   metrics' lost attributes and body-size histograms, the NATS settings, and the collector change.
+10. Otherwise the service's routes, configuration keys, and schemas are unchanged.
 
 **Test seams**
-- Each repository's check and currency command, docinfer's with `GOWORK=off`.
-- The command's integration harness: unit tests for the absent directory, the missing file, and the
-  present file, run by the check without endpoints.
-- The postgres module's integration suite, against the compose PostgreSQL.
-- Each web lock, queried against the OSV database.
-- Each web repository's build, compared with the build of its main.
+- The repository's check and currency command, with `GOWORK=off`.
+- The service's HTTP handlers, over the scripted database driver.
+- The integration tier, against its containers.
+- slab's problems scenario, against a running service.
+- The observability containers, queried for one trace, one metric, and one log from the service.
 
 **Slices**
-1. **Upgrade docinfer:** the mise tools, the shared currency script with its docs, the base's
-   docproc v0.14.1, and the base's dated v0.9.0 entry. Done when currency reports only the nested
-   modules' items that wait on `v0.9.0`, with the check passing.
-2. **Upgrade web-tooling:** the browser pin on all three platforms, pnpm, `@types/node`, and the two
-   locked packages. Done when currency exits 0, the browser matches the Stable channel, and the
-   check passes.
-3. **Upgrade web-foundation:** pnpm, eslint-plugin-import-x, and the two locked packages. Done when
-   currency exits 0 with the check passing.
-4. **Upgrade web-icons:** the same three changes. Done when currency reports only the held octicon
-   set, with the check passing.
-5. **Upgrade web-components:** the browser pin and the two locked packages. Done when currency exits
-   0, the browser matches the Stable channel, and the check passes.
-6. **Upgrade web-app-sdk:** as web-foundation. Done when currency exits 0 with the check passing.
-7. **The command's suite skips on absent test data:** behavior 4, its unit tests, the suite's
-   documentation, and an Unreleased entry in the command's changelog. Done when the check passes.
+1. **Upgrade go-web-service:** the shared currency script with its docs, every pin in both modules,
+   the workflow and image pins, the collector's processor, and the unit tests the new counted page
+   changes. Done when currency exits 0, lz4 is past v4.1.28, the three signals arrive, and the check
+   and the integration tier pass.
+2. **The API's changed answers, tested and documented:** behaviors 4-6, at the handlers, in the
+   integration tier, and in slab. Done when the check, the integration tier, and the problems
+   scenario pass.
+3. **The two sleep-based tests:** behavior 8. Done when the check passes, under the race detector
+   too.
 
-   SHIP releases `v0.9.0` from the merge of slices 1 and 7.
-8. **Requirement pull request after `v0.9.0`:** the postgres, command, and acceptance modules take
-   their requirements, and the first two their dated entries, as behaviors 5-7 say. Done when
-   docinfer's currency exits 0, with the check and the postgres integration suite passing. SHIP
-   releases `postgres/v0.2.0` and `cmd/docinfer/v0.5.1` from this merge.
+Each slice adds its own changelog entries.
 
 **Out of scope**
-- A release of any web repository.
-- The same two locked packages in webappgen's starter; the webappgen task takes them.
-- Making currency report a browser pin that is ahead of the Stable channel.
-- Moving the held octicon set, or changing the go directive.
-- Aligning the web repositories' currency scripts with one another.
+- slab's NATS credential flags, and its connection errors that print the NATS URL whole.
+- Accepting a document or logo upload with no `Content-Type`.
+- The integration tier's own fixed sleep in the sweep test, which runs against a live service.
+- Adopting the CloudEvents JSON format go-core v0.15.0 adds.
 
 **Door**
 
-The three docinfer tags are one-way. Everything else is two-way.
-
-**Release**
-- docinfer: `v0.9.0`, `postgres/v0.2.0`, `cmd/docinfer/v0.5.1`
+Two-way. The repository has no tags, and nothing requires it.
 
 ## Decisions
 
@@ -131,8 +96,6 @@ The three docinfer tags are one-way. Everything else is two-way.
   repository copies it, and capstone-mikoshi patches its variant by hand.
 - goal: pgvector 1.0.0 everywhere, the capstones included, with Mikoshi's HNSW scan mode
   rechecked; Mikoshi's own pgvector-upgrade task is dropped.
-- sqlate: the counted page writes the base and filters twice, sharing each `$n`, not once in a
-  CTE: PostgreSQL materializes a twice-read CTE, and `NOT MATERIALIZED` needs an overlay.
 - foundations: under `MISE_ENV=agent`, `mise config get` without `-f` reads `mise.agent.toml`, so a
   script that reads a pin names its file with `-f`.
 - go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
@@ -140,13 +103,11 @@ The three docinfer tags are one-way. Everything else is two-way.
 - goal: "test harness" and "agent harness" are both allowed, and prose qualifies "harness" where
   both meanings could apply; a container stack's task group names what runs (`blob:`, `db:`).
 - libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
-  surrogate escape; go-web-service's task takes it with that upgrade.
+  surrogate escape. capstone-bunrei and capstone-mikoshi decode request bodies with it and pin
+  v0.21.0, so the capstones task takes the change with that upgrade.
 - libraries-l2: webappgen pins the web template in its source (`TemplatePin`, `v0.17.0`), which
   currency doesn't report; webappgen's task moves it to `template/v0.18.0` and adapts to the new
   task modes.
-- libraries-l2: go-web-sdk v0.21.0's upload handler accepts a creation with no `Content-Type`; a
-  test needing a 415 sends one that isn't `type/subtype`. go-web-service's task takes this.
-- libraries-l2: go-web-service's task takes blobfs v0.9.0 and its PostgreSQL module v0.7.0.
 - docproc: under `go test -cover`, a tooltest stand-in sets `GOCOVERDIR` from the
   `-test.gocoverdir` value its link records. In a binary built with `-cover` but no counters
   (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
@@ -163,6 +124,10 @@ The three docinfer tags are one-way. Everything else is two-way.
   though currency doesn't report it. webappgen's task does the same for its starter's lock, and the
   capstones task for capstone-mikoshi `web/`'s; both lock cross-spawn 7.0.6 and minimatch 11.0.9,
   which 7.1.2 and 11.0.12 fix.
+- go-web-service: the collector batches with the `queue_batch` processor, not `batch`, which
+  opentelemetry-collector-contrib 0.167.0 deprecates; its defaults send a batch at the same 8192
+  items or 200 ms. ai-hosting's collector, at 0.166.0, still runs `batch`
+  (`compose/otel-collector/otel-collector.yaml`), so ai-hosting's task makes the same change.
 
 ## Pending edits
 
@@ -226,3 +191,14 @@ The three docinfer tags are one-way. Everything else is two-way.
   paragraph on indirect dependencies: add a second exception, that an indirect package in a lock
   moves when a published advisory reaches it, to a release its dependents' ranges admit, though the
   currency report doesn't name it. The architect agreed at libraries-l3's brief.
+- standards-lab · `context/agent-layout.md`, "Defects": drop go-web-service's stale-branch item; the
+  branches are gone from GitHub.
+- standards-lab · `roadmap/go-maintenance.toml`, the go-web-service summary: drop "the stale
+  `origin/adopt` and `origin/architecture` branches removed".
+- standards-lab · `context/agent-layout.md`, "Defects": add that go-web-service's slab prints the
+  NATS URL whole in its connection errors (`tools/slab/events/broker.go`), any credentials in it
+  included, and has no flags for the credentials go-messaging/nats v0.11.0 takes.
+- standards-lab · `context/agent-layout.md`, "Defects": add that the development Grafana in
+  go-web-service and ai-hosting gives anonymous users the Admin role
+  (`compose/grafana/Dockerfile`), and that Grafana 13.3.2 and 13.4.0 warn that anonymous access
+  will support only the viewer role.
