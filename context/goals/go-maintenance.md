@@ -15,133 +15,110 @@
 7. [x] sqlate-requirements
 8. [x] libraries-l2
 9. [x] docproc
-10. [ ] libraries-l3
+10. [x] libraries-l3
 11. [ ] go-web-service
 12. [ ] webappgen
 13. [ ] capstones
 14. [ ] ai-hosting
 
-## Task brief · docproc
+## Task brief · libraries-l3
 
 **Problem**
 
-docproc trails its currency. Two advisories reach its system tools:
-- onenote_parser 2.1.0 panics on a OneStore chunk reference that overflows (GHSA-m4pm-6wqh-gmjr).
-- serde_json 1.0.154 is affected by RUSTSEC-2026-0649/-0650/-0659, and its serde is yanked.
+docinfer trails its currency. Its base and nested modules hold unreleased requirement changes, and
+its currency script can't see a go.mod `toolchain` line or a Go tool module. The command's
+integration suite fails, rather than skips, when the base module's test data is absent.
 
-Under `go test -cover`, a tooltest stand-in prints "GOCOVERDIR not set" to stderr. That breaks every
-test that reads a stand-in's stderr or version. `tools/ooxml`'s currency reports the root's pins as
-its own. The currency script misses a go.mod `toolchain` line and matches a hold's name as a regex.
-The storage and postgres modules require go-storage v0.8.0 and sqlate v0.8.0. Eight fully merged
-branches remain on origin, and one of them, `docproc`, has this task's branch name.
+All five web repositories lock cross-spawn 7.0.6 and minimatch 11.0.9, which have four published
+advisories (one critical, two high, one low). Both arrive through ESLint's tooling and reach no
+consumer. web-tooling and web-components pin a test browser ahead of Chrome for Testing's Stable
+channel, which currency can't report. Four of the five also trail by a pin or two.
 
 **Behaviors**
-1. The root module builds with Go 1.27.5 and requires x/text v0.45.0.
-   - Its exported images move to ffmpeg `9.0.2-cli-ls92` and gotenberg `9.13.0-libreoffice`.
-   - The ffprobe test image and seaweedfs 4.57 move too.
-   - Its changelog carries a dated v0.14.1 entry.
-2. docproc-onenote locks onenote_parser at exactly 2.1.1.
-   - A file whose chunk reference end overflows is refused with exit 3 and 2.1.1's message
-     "Malformed OneStore data: file chunk reference end overflows". It is no longer a caught panic.
-   - The envelope's guard tests still show a parser panic becoming a refusal.
-   - The README and notices name 2.1.1.
-   - typed-path stays held at 0.12.4, and the hold's reason names 2.1.1.
-3. docproc-mail, docproc-onenote, and their shared envelope lock serde 1.0.230 and serde_json
-   1.0.157. No advisory or yanked crate remains.
-   - docproc-mail takes cfb 0.17.0 and mail-parser 1.0.4, with its output unchanged.
-   - MimeKit and MsgKit stay held.
-4. Each tool's changelog folds its Unreleased entries into a dated entry: docproc-mail v0.2.1,
-   docproc-onenote v0.1.3. Each binary reports that version.
-5. The mise tools move to golangci-lint 2.16.0, shellcheck 0.12.0, claude-plugins 0.27.0, and
-   cargo-deny 0.22.3.
-   - The legacy and ODF test-data generators pass shellcheck 0.12.0's SC2337.
-   - Both workflows pin mise-action v5.6.0, without `cache_tasks`.
-6. The currency script reports and upgrades a go.mod `toolchain` line, and it matches a hold's name
-   literally.
-7. Under `go test -cover`, a stand-in reached through a tooltest link adds nothing to stderr, and
-   its coverage joins the test's.
-   - The link records the test binary's `-test.gocoverdir` value.
-   - The stand-in sets `GOCOVERDIR` from that value before it exits.
-8. The check guards behavior 7.
-   - tooltest's own package has a test that runs a stand-in through a link and expects empty stderr.
-   - The check runs that package under `go test -cover`.
-   - Without behavior 7, the check fails.
-9. `tools/ooxml`'s currency reports only its own pins.
-   - It filters out the root's pins by their source path.
-   - It uses mise's `--no-global` in place of the deprecated `--local`.
-   - It takes uv 0.13.14 and xunit.v3 4.0.4.
-   - `tools/ooxml` tags nothing.
-10. After `v0.14.1` releases, the storage module requires docproc v0.14.1, go-storage v0.9.0, and
-    go-storage's S3 module v0.4.0.
-    - Its unit and integration suites pass.
-    - Its changelog folds Unreleased into a dated v0.2.0 entry.
-    - That entry marks the requirements as breaking: go-storage v0.9.0 carries go-core v0.15.0's
-      `EventKind.Raise`.
-11. After `v0.14.1` releases, the postgres module requires docproc v0.14.1, sqlate v0.9.0, the
-    PostgreSQL dialect v0.10.0, and sqlint v0.5.1.
-    - Its unit and integration suites pass.
-    - Its dated v0.2.0 entry marks the requirements as breaking.
-12. After `v0.14.1` releases, `cmd/docproc` requires docproc v0.14.1, go-cli-sdk v0.5.0, and x/sys
-    v0.51.0.
-    - Its built-binary tier passes: the command line, run directory, and exit codes are unchanged.
-    - Its changelog folds Unreleased into a dated v0.2.10 entry.
-13. Before the task's branch is pushed, origin keeps none of `upload-types`, `ingest-fixes`,
-    `tool-packaging`, `docproc`, `docproc-settings`, `docproc-settings-require`, or the two
-    `sync-capstone.data-intelligence.*` branches.
-14. On main after the last merge, docproc's currency reports only the held typed-path, MimeKit, and
-    MsgKit, and the check passes.
+1. docinfer's mise tools are marathon 0.27.0 and golangci-lint 2.16.0.
+2. docinfer's currency script is byte-identical to sqlate's. It reports and upgrades `toolchain`
+   lines and Go tool modules, and the development docs and task descriptions say so.
+3. docinfer's base module requires docproc v0.14.1, with its exported API unchanged.
+   - Its dated v0.9.0 entry folds in Unreleased and marks the docproc requirement as breaking.
+   - The entry says why: since docproc v0.14.0, content with control bytes, or in neither UTF-8 nor
+     windows-1252, no longer routes as text.
+4. The command's integration suite handles the base module's test data in three cases:
+   - the data directory is absent and the run needs a medium: the scenario skips, naming the
+     directory, before it sends any request;
+   - the directory is present and a file is missing: the scenario fails, naming the file;
+   - the run has neither vision nor transcription: it needs no medium, and doesn't skip.
+5. After `v0.9.0` releases, the postgres module requires docinfer v0.9.0, sqlate v0.9.0, the
+   PostgreSQL dialect v0.10.0, and sqlint v0.5.1.
+   - Its unit and integration suites pass.
+   - Its dated v0.2.0 entry marks the sqlate and dialect requirements as breaking.
+   - Its README's install line names v0.2.0.
+6. After `v0.9.0` releases, the command requires docinfer v0.9.0, docproc v0.14.1, and go-cli-sdk
+   v0.5.0.
+   - Its command line, output directory, and exit codes are unchanged.
+   - Its dated v0.5.1 entry keeps the note that each cached transcript misses once and is
+     transcribed again.
+7. The acceptance module takes docinfer v0.9.0 and docproc v0.14.1, and is never tagged.
+8. web-tooling, web-foundation, web-icons, web-components, and web-app-sdk lock cross-spawn 7.1.2
+   and minimatch 11.0.12, or later releases their dependents' ranges admit. The OSV database lists
+   no advisory for any package in the five locks.
+9. web-tooling and web-components pin the chrome-headless-shell version Chrome for Testing's Stable
+   channel names, read from the channel list at BUILD (159.0.8154.59 on 2026-12-11).
+   - Each platform's checksum and size are those of that version's download.
+   - The installed browser reports the pinned version.
+10. The trailing web pins move:
+    - pnpm 12.29.0 in web-tooling, web-foundation, web-icons, and web-app-sdk;
+    - `@types/node` 26.6.12 in web-tooling;
+    - eslint-plugin-import-x 4.20.0 in web-foundation, web-icons, and web-app-sdk;
+    - web-icons' octicon set stays held at 1.2.40.
+11. Each web repository's built package is identical to the one its main builds today. Each records
+    the change under Unreleased and tags nothing.
+12. On main after the last merge, currency exits 0 in all six repositories, reporting only
+    web-icons' held octicon set, and every check passes.
 
 **Test seams**
-- docproc's check with `GOWORK=off`, and its currency command, which runs each tool's currency.
-- Each Rust tool's test suite, including docproc-onenote's CLI refusal test.
-- tooltest's package under `go test -cover`, and the root's suites under `-cover`.
-- The storage and postgres integration suites, against the compose stack.
-- `cmd/docproc`'s built-binary tier.
+- Each repository's check and currency command, docinfer's with `GOWORK=off`.
+- The command's integration harness: unit tests for the absent directory, the missing file, and the
+  present file, run by the check without endpoints.
+- The postgres module's integration suite, against the compose PostgreSQL.
+- Each web lock, queried against the OSV database.
+- Each web repository's build, compared with the build of its main.
 
 **Slices**
-1. **Upgrade docproc:**
-   - the patched currency script;
-   - the mise tools and the generator fixes;
-   - the action pins;
-   - the images;
-   - the root's x/text;
-   - both Rust tools' locks, onenote_parser `=2.1.1`, and the CLI test, README, notices, and hold
-     reason that follow;
-   - the dated root v0.14.1, docproc-mail v0.2.1, and docproc-onenote v0.1.3 entries.
+1. **Upgrade docinfer:** the mise tools, the shared currency script with its docs, the base's
+   docproc v0.14.1, and the base's dated v0.9.0 entry. Done when currency reports only the nested
+   modules' items that wait on `v0.9.0`, with the check passing.
+2. **Upgrade web-tooling:** the browser pin on all three platforms, pnpm, `@types/node`, and the two
+   locked packages. Done when currency exits 0, the browser matches the Stable channel, and the
+   check passes.
+3. **Upgrade web-foundation:** pnpm, eslint-plugin-import-x, and the two locked packages. Done when
+   currency exits 0 with the check passing.
+4. **Upgrade web-icons:** the same three changes. Done when currency reports only the held octicon
+   set, with the check passing.
+5. **Upgrade web-components:** the browser pin and the two locked packages. Done when currency exits
+   0, the browser matches the Stable channel, and the check passes.
+6. **Upgrade web-app-sdk:** as web-foundation. Done when currency exits 0 with the check passing.
+7. **The command's suite skips on absent test data:** behavior 4, its unit tests, the suite's
+   documentation, and an Unreleased entry in the command's changelog. Done when the check passes.
 
-   Done when currency reports only the held items, `tools/ooxml`'s foreign pins, and the nested
-   modules' items that wait on `v0.14.1`, with the check passing.
-2. **Stand-ins under coverage:**
-   - the link records `-test.gocoverdir`, and the stand-in sets `GOCOVERDIR` from it;
-   - the stand-in test in tooltest's package;
-   - the check's `-cover` run of that package.
-
-   Done when the root's suites pass under `go test -cover` and the check passes.
-3. **`tools/ooxml`'s own currency:** the source-path filter, `--no-global`, uv, and xunit.v3. Done
-   when its currency exits 0 alone and the check passes.
-
-   SHIP releases `v0.14.1`, `tools/mail/v0.2.1`, and `tools/onenote/v0.1.3` from the merge of
-   slices 1-3, and confirms the tool tags' binary builds succeed.
-4. **Requirement PR after `v0.14.1`:** storage, postgres, and `cmd/docproc` take their requirements
-   and dated entries, as behaviors 10-12 say. SHIP releases `storage/v0.2.0`, `postgres/v0.2.0`,
-   and `cmd/docproc/v0.2.10` from this merge. Done when docproc's currency on main reports only the
-   held items, with the check and both integration suites passing.
+   SHIP releases `v0.9.0` from the merge of slices 1 and 7.
+8. **Requirement pull request after `v0.9.0`:** the postgres, command, and acceptance modules take
+   their requirements, and the first two their dated entries, as behaviors 5-7 say. Done when
+   docinfer's currency exits 0, with the check and the postgres integration suite passing. SHIP
+   releases `postgres/v0.2.0` and `cmd/docinfer/v0.5.1` from this merge.
 
 **Out of scope**
-- A release of `tools/ooxml`.
-- Moving typed-path, MimeKit, or MsgKit.
-- Adopting mise-action's `cache_tasks`.
-- Changing the go directive.
-- Taking these releases in docinfer or the capstones; libraries-l3 and capstones take them.
+- A release of any web repository.
+- The same two locked packages in webappgen's starter; the webappgen task takes them.
+- Making currency report a browser pin that is ahead of the Stable channel.
+- Moving the held octicon set, or changing the go directive.
+- Aligning the web repositories' currency scripts with one another.
 
 **Door**
 
-The six tags are one-way, and the two tool tags publish binaries. Deleting the merged branches loses
-only their names. The requirement moves, scripts, and tests are two-way.
+The three docinfer tags are one-way. Everything else is two-way.
 
 **Release**
-- docproc: `v0.14.1`, `tools/mail/v0.2.1`, `tools/onenote/v0.1.3`, `storage/v0.2.0`,
-  `postgres/v0.2.0`, `cmd/docproc/v0.2.10`
+- docinfer: `v0.9.0`, `postgres/v0.2.0`, `cmd/docinfer/v0.5.1`
 
 ## Decisions
 
@@ -164,9 +141,6 @@ only their names. The requirement moves, scripts, and tests are two-way.
   both meanings could apply; a container stack's task group names what runs (`blob:`, `db:`).
 - libraries-l1: go-web-sdk v0.22.0's `web.DecodeJSON` answers 400 to invalid UTF-8 or an unpaired
   surrogate escape; go-web-service's task takes it with that upgrade.
-- libraries-l2: an integration suite in a nested module that reads the root module's test data
-  skips when that data is absent and names it; a file missing while the data is present fails.
-  docinfer's `cmd/docinfer` follows in libraries-l3.
 - libraries-l2: webappgen pins the web template in its source (`TemplatePin`, `v0.17.0`), which
   currency doesn't report; webappgen's task moves it to `template/v0.18.0` and adapts to the new
   task modes.
@@ -178,17 +152,24 @@ only their names. The requirement moves, scripts, and tests are two-way.
   (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
   "program not built with -cover". A repository whose tests re-execute the test binary as a
   stand-in follows this pattern.
-- libraries-l3: docinfer moves to docproc v0.14.1. Its root, `cmd/docinfer`, and acceptance
-  modules require v0.14.0, and its postgres module requires v0.13.0 indirectly.
-- capstones: capstone-bunrei takes docproc v0.14.1, `storage/v0.2.0`, and `postgres/v0.2.0`
-  (go-storage v0.9.0, sqlate v0.9.0, dialect v0.10.0), and its docproc-mail pin moves to 0.2.1;
-  capstone-mikoshi and capstone-data-intelligence take docproc v0.14.1.
+- capstones: capstone-bunrei takes docproc v0.14.1, its `storage/v0.2.0` and `postgres/v0.2.0`
+  (go-storage v0.9.0, sqlate v0.9.0, dialect v0.10.0), and docinfer v0.9.0 with its
+  `postgres/v0.2.0`; its docproc-mail pin moves to 0.2.1. It holds docproc at v0.13.0 over
+  v0.14.0's narrower text routing, which docinfer v0.9.0 also brings, so the capstones task's round
+  asks whether the hold ends.
+  capstone-mikoshi takes docproc v0.14.1 and docinfer v0.9.0, and capstone-data-intelligence takes
+  docproc v0.14.1.
+- libraries-l3: a web repository moves an indirect package in its lock when an advisory reaches it,
+  though currency doesn't report it. webappgen's task does the same for its starter's lock, and the
+  capstones task for capstone-mikoshi `web/`'s; both lock cross-spawn 7.0.6 and minimatch 11.0.9,
+  which 7.1.2 and 11.0.12 fix.
 
 ## Pending edits
 
 - standards-lab · `context/agent-layout.md`: drop the "Second mise profiles" section and the two
   docs-corpus defects (the `fixtures` note in `email/generated/manifest.json`, and the probe
-  minimums that copy the mise pins).
+  minimums that copy the mise pins). `context/README.md`'s entry for the note then says "the
+  agent-separation layout's defects", not "open question and defects".
 - standards-lab · `roadmap/v1.harness.toml`, `layout-lint`: replace "Until the linked note's
   question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
   that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
@@ -208,18 +189,11 @@ only their names. The requirement moves, scripts, and tests are two-way.
 - architecture · `standards/go-elemental/principles/tests-and-docs.md`, "Integration toolkits and
   harness rules": add that "harness" there means a test harness a suite builds on a toolkit; an
   agent harness is the other meaning, and prose qualifies the word where both could apply.
-- standards-lab · `context/agent-layout.md`, "Defects": add that web-tooling and web-components
-  pin chrome-headless-shell 160.0.8195.19, a Beta build taken as Stable from a stale mise
-  version-list cache; they return to the Stable channel's version (159.0.8154.59 today).
 - standards-lab · `roadmap/go-maintenance.toml`, the libraries-l2 summary: "go-ai's `tools/infer`
   tests stop reading test data across modules" becomes "go-ai's `tools/infer` integration suite
   skips when the root's test data is absent".
-- standards-lab · `roadmap/go-maintenance.toml`, the libraries-l3 summary: the docinfer clause
-  becomes "docinfer's `cmd/docinfer` tests skip when the root's test data is absent".
 - standards-lab · `roadmap/go-maintenance.toml`, the webappgen summary: add "its
   go-web-sdk-template pin moved to `template/v0.18.0`".
-- standards-lab · `context/agent-layout.md`, "Defects": drop go-ai from the item on test data read
-  across modules; keep docinfer until libraries-l3.
 - standards-lab · `context/blobfs-composition.md`, "An exact total reads the whole directory":
   "The window count that produces an exact total" becomes "The count that produces an exact
   total"; blobfs v0.9.0 counts with sqlate v0.9.0's one-row count.
@@ -232,3 +206,23 @@ only their names. The requirement moves, scripts, and tests are two-way.
 - standards-lab · `context/agent-layout.md`, "Defects": add that docproc's `tools/currency.sh` and
   `tools/mail`'s `currency` and `upgrade` tasks match a hold's name as a regular expression;
   `scripts/currency.sh` matches it literally since the docproc task.
+- standards-lab · `roadmap/go-maintenance.toml`, libraries-l3: `repos` becomes docinfer,
+  web-tooling, web-foundation, web-icons, web-components, and web-app-sdk; `name` becomes "The
+  third-layer libraries and the web repositories current"; `summary` becomes "docinfer's
+  `cmd/docinfer` integration suite skips when the root's test data is absent; docinfer takes its
+  currency. The five web repositories lock cross-spawn and minimatch past their advisories and take
+  their currency, and web-tooling and web-components return chrome-headless-shell to the Stable
+  channel."
+- standards-lab · `roadmap/go-maintenance.toml`, the webappgen summary: add "its starter's lock
+  moved past the cross-spawn and minimatch advisories".
+- standards-lab · `roadmap/go-maintenance.toml`, the capstones summary: add "Mikoshi `web/`'s lock
+  moved past the cross-spawn and minimatch advisories".
+- standards-lab · `context/agent-layout.md`, "Defects": drop the item on test data read across
+  modules; go-ai and docinfer both skip when it is absent.
+- standards-lab · `context/agent-layout.md`, "Defects": add that the web repositories' currency
+  says nothing when the chrome-headless-shell pin is ahead of the Stable channel, since
+  `mise outdated` reports only older pins.
+- architecture · `principles/rolling-currency.md`, "Which versions the principle covers", the
+  paragraph on indirect dependencies: add a second exception, that an indirect package in a lock
+  moves when a published advisory reaches it, to a release its dependents' ranges admit, though the
+  currency report doesn't name it. The architect agreed at libraries-l3's brief.
