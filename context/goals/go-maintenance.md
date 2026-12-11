@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** brief ready
-- **Task:** webappgen
-- **Branch:** webappgen
+- **State:** idle
+- **Task:** none
+- **Branch:** none
 
 ## Tasks
 
@@ -17,7 +17,7 @@
 9. [x] docproc
 10. [x] libraries-l3
 11. [x] go-web-service
-12. [ ] webappgen
+12. [x] webappgen
 13. [ ] capstones
 14. [ ] ai-hosting
 
@@ -132,15 +132,6 @@ is two-way.
 **Release**
 
 `v0.5.0`
-
-## Progress
-
-slices 3/3 committed · standards ✓ · spec ✓ · editor ✓
-- slice 2: `.agent/mise-tasks/check/go`'s `${1+"$@"}` and a plain `"$@"` each forward no arguments
-  and two arguments correctly under bash 3.2.57, 4.0.44, and 4.1.17 (`bash:<v>` containers, stub
-  step script); `mapfile` fails under 3.2 (exit 127). The macOS Chrome archives' sha256 and sizes
-  match the pins. BSD sed's `-i -E` wasn't checked: no BSD sed here.
-- slice 3: `scripts/pack.sh v0.5.0` on a local, deleted tag built four binaries stamped v0.5.0.
 
 ## Decisions
 
