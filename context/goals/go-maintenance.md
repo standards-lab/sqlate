@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** brief ready
-- **Task:** ai-hosting
-- **Branch:** ai-hosting
+- **State:** idle
+- **Task:** none
+- **Branch:** none
 
 ## Tasks
 
@@ -19,7 +19,7 @@
 11. [x] go-web-service
 12. [x] webappgen
 13. [x] capstones
-14. [ ] ai-hosting
+14. [x] ai-hosting
 
 ## Task brief · ai-hosting
 
@@ -89,10 +89,6 @@ live effects:
   spends under $0.0001.
 
 There is no Release line: ai-hosting has no tags, and no consumer builds against it.
-
-## Progress
-
-slices 3/3 committed · standards ✓ · spec ✓ no gaps · editor ✓
 
 ## Decisions
 
