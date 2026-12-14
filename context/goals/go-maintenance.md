@@ -1,8 +1,8 @@
 # goal · go-maintenance
 
-- **State:** idle
-- **Task:** none
-- **Branch:** none
+- **State:** building
+- **Task:** ai-hosting
+- **Branch:** ai-hosting
 
 ## Tasks
 
@@ -21,93 +21,78 @@
 13. [x] capstones
 14. [ ] ai-hosting
 
-## Task brief · capstones
+## Task brief · ai-hosting
 
 **Problem**
 
-The three capstones trail the libraries this goal released. Bunrei holds docproc at v0.13.0, but every newer docproc and docinfer module requires v0.14.1. So Bunrei reads as text some content that Mikoshi already types as binary. Mikoshi and capstone-data-intelligence build pgvector 0.8.7, held for a task that no longer exists, and their existing databases must reach 1.0.0 without losing data. Bunrei and Mikoshi decode request bodies with go-web-sdk v0.21.0, so nothing tests the new 400 on invalid UTF-8 where callers send bodies. Mikoshi `web/` has three problems:
-- its lock holds cross-spawn and minimatch versions with published advisories;
-- its shell check step fails under macOS's bash 3.2;
-- two of its own code blocks would ignore the Code lines preference that the new layers add.
-
-No capstone runs the shared currency script, and Mikoshi's variant doesn't report its sqlint tool. Mikoshi and the integration root pin Bunrei's client and image, so Bunrei's release has to reach them.
+ai-hosting trails its tools, its Collector and Tempo images, and its audio image's decoder. Its
+Collector uses a processor the new release deprecates. The agentgateway UI and Grafana can be
+reached only through an SSH tunnel. Grafana gives anonymous visitors the Admin role, which Grafana
+is ending and which would be unsafe on the tailnet.
 
 **Behaviors**
-1. Every pin each capstone's currency reports is at its latest release, and no capstone keeps a hold:
-   - Bunrei, root and client: docproc v0.14.1, docinfer v0.9.0, go-web-sdk v0.22.0, and the storage, database, messaging, and sqlate modules; its docproc-mail pins at 0.2.1 and docproc-onenote at 0.1.3;
-   - Mikoshi: the same Go modules, its sqlint tool at v0.5.1, node 26.15.0, pnpm 12.29.0, web-components v0.11.0, and web-foundation v0.6.0;
-   - every capstone: the marathon plugin at 0.27.0, golangci-lint at 2.16.0, and uv at 0.13.14 where pinned.
-2. Bunrei's image changelog records docproc v0.14's narrower text routing as a break. Content that holds a control byte, or is neither UTF-8 nor windows-1252, now yields no text output.
-3. Shared currency script:
-   - Bunrei and capstone-data-intelligence run sqlate's shared currency script, byte-identical, in report and upgrade modes.
-   - Each also has a second script for its extra scans: Bunrei's image and tool release pins, and capstone-data-intelligence's PEP 723 script pins.
-   - Currency fails when either script reports a trailing pin or fails.
-   - Bunrei's upgrade also moves action and Dockerfile pins, and its separate upgrade task is gone.
-   - Mikoshi's variant also reports tool modules and a toolchain line.
-4. Mikoshi and capstone-data-intelligence build PostgreSQL with pgvector 1.0.0. Take a database created at 0.8.7, holding embeddings and their index. After Mikoshi starts against the rebuilt server, the database reports extension version 1.0.0, its rows are intact, and a search returns the same hits as before the update.
-5. Mikoshi's search keeps its relaxed iterative scan, set in each search transaction. Its documentation says why the explicit setting stays: the nearest-neighbour read re-sorts its candidates by exact distance, so pgvector 1.0.0's strict default would cost time and gain nothing.
-6. At least one of Bunrei's handlers and one of Mikoshi's refuse a JSON command body that holds invalid UTF-8 or an unpaired surrogate escape. The refusal is a 400 and changes nothing. Valid bodies decode as before.
-7. Mikoshi `web/`'s lock holds no cross-spawn below 7.1.2 and no minimatch below 11.0.12. An OSV query of every package in the lock names no advisory.
-8. Mikoshi `web/`'s shell check step runs under bash 3.2.57 and finds the same scripts as before.
-9. Code lines in Mikoshi's client:
-   - The Settings dialog shows a fifth row, Code lines, with wrap and scroll.
-   - The analysis origin's schema and a pending call's arguments follow that choice, as the chat thread's code blocks do.
-   - At 1280px and 390px wide, under each choice, nothing scrolls the page sideways: a wrapped block breaks its lines, and a scrolled block scrolls in its own box.
-   - The client's documentation describes the row and the two blocks.
-10. Mikoshi's marathon configuration waits on CI through its checks command, not inside merge.
-11. After Bunrei releases, Mikoshi requires client v0.4.1, and both stacks run Bunrei's image 0.2.0.
-12. The context states what the task changed:
-    - Mikoshi's goal record drops its pending edits on the older template currency script and on the dataset loader's docproc v0.14.0.
-    - Pending edits for the coordinator:
-      - narrow the agent-layout note's bash 3.2 item so it no longer names Mikoshi `web/`;
-      - update the capstones summary;
-      - settle bunrei-backlog's docproc v0.14.0 item and its upgrade-pins item;
-      - settle Mikoshi's backlog item on Bunrei's next image taking nats v0.10.1.
-    - No HOLDS line names the dropped pgvector-upgrade task.
-13. Bunrei's client changelog records v0.4.1. Its image changelog records v0.2.0, which carries Go 1.27.5, nats v0.10.1, the 400 on invalid UTF-8, the narrower routing, docproc-mail 0.2.1, and onenote's fix for GHSA-m4pm-6wqh-gmjr.
-14. Otherwise each service's API, events, and client screens are unchanged.
+1. Every pin ai-hosting's currency reports is at its latest release, with no holds. At planning:
+   Collector contrib 0.167.0, Tempo 3.1.2, av 19.1.0, marathon 0.27.0, huggingface_hub 2.7.0, uv
+   0.13.15, yq 4.55.1, mteb 2.28.6, and mise-action v5.6.1.
+2. The Collector batches traces, metrics, and logs with `queue_batch` and logs no deprecation
+   warning for `batch`.
+3. From another tailnet device, `http://gb10-2:3001/ui` serves the agentgateway UI and
+   `http://gb10-2:3002` serves Grafana. Like the consumer port, both are published on gb10-2's
+   tailnet address, and on loopback only when the stack runs without the rendered address.
+4. The agentgateway UI and its API answer 401 without the right user and password, and stay
+   read-only with them. Consumer keys and aliases work as before.
+5. Grafana has no anonymous access. `admin` signs in with the stored password and can use Explore
+   over traces, metrics, and logs. The old default password is refused, on the existing volume too.
+6. Both passwords live encrypted in ai-hosting's fnox configuration, each with a description.
+   `hosting gateway up` reads and applies them, and refuses to start when one is missing. No
+   password appears in a command line, a log, or a rendered config.
+7. After a password changes, one `hosting gateway up` applies it: the new one works and the old one
+   is refused.
+8. `hosting gateway status` flags Grafana, as it does the gateway, when it has lost its tailnet
+   binding, with the command that recovers it.
+9. The documentation says how to open each UI, including the Logs and Analytics pages the sidebar
+   doesn't link, and how to set, read, and change each password. It no longer tells readers to use
+   a tunnel.
+10. gb10-2 runs the new stack, and framework's audio row runs the rebuilt audio image.
 
 **Test seams**
-- Each capstone's check and currency command, with `GOWORK=off`.
-- Bunrei's and Mikoshi's integration tiers, and Bunrei's image tier.
-- The handlers' unit tests, through HTTP.
-- A development stack started at pgvector 0.8.7, loaded and searched, then rebuilt at 1.0.0.
-- Mikoshi `web/`'s browser tier, and its screenshots at 1280px and 390px.
-- The `bash:3.2.57-alpine3.25` container, running the shell step.
-- OSV's batch query, over the regenerated lock.
+- ai-hosting's check and currency commands.
+- The `hosting gateway` commands, through the existing shell tests with Docker and fnox stubbed.
+- The local containers, over HTTP.
+- The live hosts: the gateway smoke, requests from the laptop, and the audio row's short level.
 
 **Slices**
-1. **Upgrade Bunrei**: behaviors 1–3 and 6 for Bunrei, with changelog entries under Unreleased. Done when currency exits 0 and the check, integration tier, and image tier pass.
-2. **Upgrade Mikoshi**: behaviors 1, 3–7, and 10 for Mikoshi. Done when:
-   - currency exits 0;
-   - OSV names no advisory in the lock;
-   - the check and the integration tier pass;
-   - the stack proof of behavior 4 is recorded: the extension version before and after, the row counts, and the search's hits.
-3. **Upgrade capstone-data-intelligence**: behaviors 1, 3, and 4 there. Done when currency exits 0, the check passes, and the stack's Mikoshi 0.2.0 starts on the rebuilt server with its extension at 1.0.0.
-4. **Code lines and bash 3.2 in Mikoshi's client**: behaviors 8 and 9. Done when:
-   - the container run passes;
-   - the check passes;
-   - captures of the two blocks, with an over-long schema line and an over-long argument, at 1280px and 390px in wrap and in scroll, show nothing scrolling sideways;
-   - captures of the Settings dialog at both widths on a 200px-tall screen show its header in view, its body scrolling, and nothing scrolling sideways.
-5. **Context and Bunrei's release prep**: behaviors 12 and 13. Done when the check passes in each repository.
-6. **Pins**: behavior 11. It runs at SHIP, after Bunrei merges and releases, on Mikoshi's and capstone-data-intelligence's still-open branches.
-   - Checkpoint 1, before the slice starts: `client/v0.4.1` and `image/v0.2.0` are released, and the image the release workflow published can be pulled.
-   - Checkpoint 2, at its end: both repositories' checks pass and Mikoshi's currency exits 0. The two repositories then merge.
+1. **Upgrade ai-hosting**: behaviors 1 and 2. Done when currency exits 0, the check passes, and a
+   span, a metric, and a log sent to the local Collector arrive in Tempo, Mimir, and Loki.
+2. **UIs on the tailnet, behind a login**: behaviors 3–9. Done when the check passes, and local
+   containers show each UI refusing no password and a wrong one, accepting the right one, and
+   taking a changed one. Grafana is also shown moving off its default password on an existing
+   volume.
+3. **Deploy**: behavior 10, with the branch sent to each host over SSH, not published.
+   - gb10-2: `hosting gateway render`, then `up`. Done when the smoke passes, a gateway trace is
+     found in Tempo, and the laptop gets behaviors 3–5 from the live URLs.
+   - framework: `hosting engine update audio`. Done when the row holds its short level.
+   - A failure returns that host to `main`. After the merge, both hosts return to `main`.
 
 **Out of scope**
-- The `sl-call-decisions` tag that Mikoshi's own component and web-components' both register.
-- CI for capstone-data-intelligence.
-- Bash 4 constructs in capstone-data-intelligence's scripts and in the shared script's copies.
-- pgvector 1.0.0's build on aarch64 musl.
-- A Mikoshi image release.
+- go-web-service's anonymous Grafana Admin. Its recorded defect stays, narrowed to that repository.
+- HTTPS, Tailscale Serve, single sign-on, and per-person accounts.
+- Provisioned Grafana dashboards.
+- frontier-models' remaining architecture sync.
 
 **Door**
 
-One-way for Bunrei's `client/v0.4.1` and `image/v0.2.0`, which publish a module version and an image. An updated development database is also one-way, because pgvector ships no downgrade path: going back means resetting its volume. Mikoshi and capstone-data-intelligence merge without tags, and their changes are two-way.
+Two-way. Both hosts can return to `main`, though Grafana keeps its new admin password. Deploying has
+live effects:
+- Every alias behind the gateway drops briefly while its container is recreated.
+- Audio requests overflow to Azure while that row restarts, spending a little credit. The smoke
+  spends under $0.0001.
 
-**Release**
+There is no Release line: ai-hosting has no tags, and no consumer builds against it.
 
-- capstone-bunrei: `client/v0.4.1`, then `image/v0.2.0`.
+## Progress
+
+slices 0/3 committed · standards — · spec — · editor —
 
 ## Decisions
 
@@ -151,6 +136,10 @@ One-way for Bunrei's `client/v0.4.1` and `image/v0.2.0`, which publish a module 
   byte-identical, each with a second script for its own scans.
 - capstones: a consumer's pin on a release this task tags moves in the same task, as a last slice
   at SHIP after the release, rather than in a later task.
+- ai-hosting: the agentgateway UI and Grafana are published on gb10-2's tailnet address behind
+  separate passwords in ai-hosting's fnox, which `hosting gateway up` applies. Rejected: Tailscale
+  identity, which needs Tailscale Serve and ties access to the tailnet; and anonymous Viewer, which
+  can't use Explore.
 
 ## Pending edits
 
