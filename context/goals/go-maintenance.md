@@ -1,6 +1,6 @@
 # goal · go-maintenance
 
-- **State:** building
+- **State:** brief ready
 - **Task:** ai-hosting
 - **Branch:** ai-hosting
 
@@ -92,146 +92,94 @@ There is no Release line: ai-hosting has no tags, and no consumer builds against
 
 ## Progress
 
-slices 3/3 committed · standards ✓ · spec — · editor —
+slices 3/3 committed · standards ✓ · spec ✓ no gaps · editor ✓
 
 ## Decisions
 
-- goal: a task groups only repositories that don't depend on each other, heavy repositories alone;
-  each repository releases at its task's SHIP, with no `go.work` or `replace`.
-- goal: a repository whose update changes nothing a consumer builds (tooling, CI, tests) tags no
-  release; otherwise a patch for dependency bumps and fixes, a minor for features or breaks.
-- goal: the shared `scripts/currency.sh` is fixed in sqlate to report the go.mod `toolchain` line
-  and Go tool modules, not every indirect requirement (rolling-currency.md); each later Go
-  repository copies it.
-- foundations: under `MISE_ENV=agent`, `mise config get` without `-f` reads `mise.agent.toml`, so a
-  script that reads a pin names its file with `-f`.
-- go-core: tests show "nothing else happens" with `testing/synctest` bubbles, never an exported
-  hook or a fixed sleep; later Go repositories' event-wait fixes follow it.
-- goal: "test harness" and "agent harness" are both allowed, and prose qualifies "harness" where
-  both meanings could apply; a container stack's task group names what runs (`blob:`, `db:`).
-- docproc: under `go test -cover`, a tooltest stand-in sets `GOCOVERDIR` from the
-  `-test.gocoverdir` value its link records. In a binary built with `-cover` but no counters
-  (`testing.Coverage() == 0`), it exits through `syscall.Exit`, since Go's exit hook would print
-  "program not built with -cover". A repository whose tests re-execute the test binary as a
-  stand-in follows this pattern.
-- go-web-service: the collector batches with the `queue_batch` processor, not `batch`, which
-  opentelemetry-collector-contrib 0.167.0 deprecates; its defaults send a batch at the same 8192
-  items or 200 ms. ai-hosting's collector, at 0.166.0, still runs `batch`
-  (`compose/otel-collector/otel-collector.yaml`), so ai-hosting's task makes the same change.
-- webappgen: the shared `scripts/currency.sh` fails under macOS's bash 3.2 on `mapfile` in every
-  mode, and its `upgrade` mode is expected, unverified, to fail on BSD sed's `-i -E`; webappgen and
-  template v0.18.0 ship it anyway, and a later task fixes sqlate's script and every copy.
-- webappgen: falsified, that `"$@"` under `set -u` fails given no arguments before bash 4.1. A
-  plain `"$@"` and `${1+"$@"}` both forward zero and two arguments on bash 3.2.57, 4.0.44, and
-  4.1.17, so a task needn't rewrite `"$@"` for macOS.
-- webappgen: bash 3.2 behavior is checked in the `bash:3.2.57-alpine3.25` container, as webappgen's
-  probe was.
-- webappgen: released on the Linux check without waiting on the macOS workflow, whose runner queue
-  can hold it indefinitely; a macOS failure after the tag gets a patch release.
-- capstones: capstone-bunrei's docproc hold ended; it takes docproc v0.14.1 and records the
-  narrower text routing as a break in its image changelog.
-- capstones: Mikoshi keeps `hnsw.iterative_scan = relaxed_order`, set per search transaction, under
-  pgvector 1.0.0; its nearest-neighbour read re-sorts by exact distance.
-- capstones: capstone-bunrei and capstone-data-intelligence copy sqlate's shared currency script
-  byte-identical, each with a second script for its own scans.
-- capstones: a consumer's pin on a release this task tags moves in the same task, as a last slice
-  at SHIP after the release, rather than in a later task.
-- ai-hosting: the agentgateway UI and Grafana are published on gb10-2's tailnet address behind
-  separate passwords in ai-hosting's fnox, which `hosting gateway up` applies. Rejected: Tailscale
-  identity, which needs Tailscale Serve and ties access to the tailnet; and anonymous Viewer, which
-  can't use Explore.
+None still binds. The merged code, its documentation, and the pending edits below hold what outlasts
+the goal.
 
 ## Pending edits
 
-- standards-lab · `context/agent-layout.md`: drop the "Second mise profiles" section and the two
-  docs-corpus defects (the `fixtures` note in `email/generated/manifest.json`, and the probe
-  minimums that copy the mise pins). `context/README.md`'s entry for the note then says "the
-  agent-separation layout's defects", not "open question and defects".
+- standards-lab · `context/agent-layout.md`: in the opening paragraph, "These items remain, for
+  go-maintenance's tasks and v1.harness.layout-lint." becomes "These defects remain." Drop the
+  "Second mise profiles" section, which agent-separation.md now settles. `context/README.md`'s entry
+  for the note then says "the agent-separation layout's defects", not "open question and defects".
 - standards-lab · `context/agent-layout.md`, "Defects": drop the items that no longer hold:
-  - go-core and sqlate waiting on CI inside `[remote] merge`; both wait through `[remote] checks`.
-  - `up` and `down` taking no group; go-storage's container tasks are now `blob:`, and
-    go-messaging's `db:`, `nats:`, and `stack:`.
-  - docproc's tooltest stand-ins under `go test -cover`, and `tools/ooxml`'s currency reporting
-    the root's pin.
-  - test data read across modules; go-ai and docinfer both skip when it is absent.
-  - go-web-service's stale branches; they are gone from GitHub.
-- standards-lab · `roadmap/v1.harness.toml`, `layout-lint`: replace "Until the linked note's
-  question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
-  that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
-  tool's `.state/` beside `.agent/state/`.
-- standards-lab · `context/agent-layout.md`, "Defects": replace the bash 3.2 item with "macOS's
-  bash 3.2 lacks `mapfile`, which the shared `scripts/currency.sh` runs in every mode, in sqlate,
-  each copy, and capstone-mikoshi's variant. Their `upgrade` mode and capstone-bunrei's
-  `scripts/currency-dockerfile.sh` also run `sed -i -E`, which BSD sed is expected to reject,
-  untested. A later task fixes both in sqlate's script and every copy." The webappgen task showed
-  the `"$@"` half wrong, and Mikoshi `web/`'s shell step dropped `mapfile`.
-- architecture · `standards/go-elemental/principles/release-and-ci.md`, "Containers for tests and
-  development": "A test-only harness" becomes "A test-only stack", and "A harness's tasks"
-  becomes "A stack's tasks".
-- architecture · `standards/go-elemental/principles/tests-and-docs.md`, "Integration toolkits and
-  harness rules": add that "harness" there means a test harness a suite builds on a toolkit; an
-  agent harness is the other meaning, and prose qualifies the word where both could apply.
-- standards-lab · `roadmap/go-maintenance.toml`, the libraries-l2 summary: "go-ai's `tools/infer`
-  tests stop reading test data across modules" becomes "go-ai's `tools/infer` integration suite
-  skips when the root's test data is absent".
-- standards-lab · `roadmap/go-maintenance.toml`, the webappgen summary becomes "Its agent task's
-  `"$@"` proved under bash 3.2; its go-web-sdk-template pin moved to `template/v0.18.0`; its
-  starter took web-foundation v0.6.0 and web-components v0.11.0, with the Settings dialog's Code
-  lines row, and its lock moved past the cross-spawn and minimatch advisories; it took the shared
-  currency script and its currency."
-- standards-lab · `context/blobfs-composition.md`, "An exact total reads the whole directory":
-  "The window count that produces an exact total" becomes "The count that produces an exact
-  total"; blobfs v0.9.0 counts with sqlate v0.9.0's one-row count.
-- standards-lab · `context/sqlate-library-support.md`: cull "A cheaper counted page on
-  PostgreSQL"; sqlate v0.9.0 built it as the counted pattern itself, not an overlay.
-- standards-lab · `roadmap/go-maintenance.toml`, the docproc summary: name onenote_parser 2.1.1's
-  fix for GHSA-m4pm-6wqh-gmjr beside the RUSTSEC patches.
-- standards-lab · `roadmap/go-maintenance.toml`, libraries-l3: `repos` becomes docinfer,
-  web-tooling, web-foundation, web-icons, web-components, and web-app-sdk; `name` becomes "The
-  third-layer libraries and the web repositories current"; `summary` becomes "docinfer's
-  `cmd/docinfer` integration suite skips when the root's test data is absent; docinfer takes its
-  currency. The five web repositories lock cross-spawn and minimatch past their advisories and take
-  their currency, and web-tooling and web-components return chrome-headless-shell to the Stable
-  channel."
-- standards-lab · `roadmap/go-maintenance.toml`, the capstones summary becomes "capstone-bunrei's
-  docproc hold ended; it takes docproc v0.14.1 and records the narrower text routing as a break.
-  capstone-mikoshi and capstone-data-intelligence build pgvector 1.0.0, updating existing
-  databases, and Mikoshi keeps its relaxed HNSW scan. capstone-bunrei and
-  capstone-data-intelligence run the shared currency script. Mikoshi `web/`'s lock moved past the
-  cross-spawn and minimatch advisories, its shell step runs under bash 3.2, and its Settings dialog
-  has the Code lines row. Bunrei released `client/v0.4.1` and `image/v0.2.0`, which Mikoshi and
-  both stacks take. Each capstone took its currency."
-- architecture · `principles/rolling-currency.md`, "Which versions the principle covers", the
-  paragraph on indirect dependencies: add a second exception, that an indirect package in a lock
-  moves when a published advisory reaches it, to a release its dependents' ranges admit, though the
-  currency report doesn't name it. The architect agreed at libraries-l3's brief.
-- standards-lab · `roadmap/go-maintenance.toml`, the go-web-service summary: drop "the stale
-  `origin/adopt` and `origin/architecture` branches removed".
-- standards-lab · `roadmap/capstone-graduation.toml`, `mikoshi-web-graduation`: add that Mikoshi's
-  `sl-call-decisions` gives way to web-components' (from spike-go-harness), which first gains the
-  calls a paused sub-agent waits on, the count across every agent, and the link to an agent still
-  waiting; that ends the two elements' tag clash, and Mikoshi's local `CodeLines` copy goes with it.
-- standards-lab · `roadmap/bunrei-backlog.toml`: drop the summary's last item, capstone-bunrei's
-  `upgrade` moving action and Dockerfile pins; the shared currency script's `upgrade` does.
-- standards-lab · `references.md`, capstone-mikoshi: add "Lineage: web-components e5c86d6
-  (v0.11.0), its `CodeLines`, copied to `web/src/components/code-lines.ts`."
+  - go-core and sqlate waiting on CI inside `[remote] merge`.
+  - `up` and `down` taking no group in go-storage and go-messaging.
+  - go-ai's and docinfer's tests reading test data across modules; both skip when it is absent.
+  - docproc's tooltest stand-ins under `go test -cover`, and `tools/ooxml`'s currency.
+  - go-web-service's stale branches.
+  - docs-corpus's two: the `fixtures` note in `email/generated/manifest.json`, and the probe
+    minimums that copy the mise pins.
+- standards-lab · `context/agent-layout.md`, "Defects": replace the bash 3.2 item with "The shared
+  `scripts/currency.sh` fails in every mode under macOS's bash 3.2, which lacks `mapfile`: in
+  sqlate, each copy, and docs-corpus's and capstone-mikoshi's variants. Their `upgrade` mode, docproc's
+  `scripts/currency.sh` and `tools/currency.sh`, and capstone-bunrei's
+  `scripts/currency-dockerfile.sh` run `sed -i -E`, which BSD sed is expected to reject, untested.
+  The fix starts in sqlate's script, and each copy takes it. Check bash 3.2 behavior in the
+  `bash:3.2.57-alpine3.25` container. A plain `"$@"` under `set -u` forwards no arguments correctly
+  there, so a task needs no `${1+"$@"}`."
 - standards-lab · `context/agent-layout.md`, "Defects": add these items:
   - docproc's `tools/currency.sh` and `tools/mail`'s `currency` and `upgrade` tasks match a hold's
-    name as a regular expression; `scripts/currency.sh` matches it literally since the docproc
-    task.
+    name as a regular expression; `scripts/currency.sh` matches it literally.
   - The web repositories' currency says nothing when the chrome-headless-shell pin is ahead of the
     Stable channel, since `mise outdated` reports only older pins.
   - go-web-service's slab prints the NATS URL whole in its connection errors
     (`tools/slab/events/broker.go`), any credentials in it included, and has no flags for the
     credentials go-messaging/nats v0.11.0 takes.
-  - The development Grafana in go-web-service and ai-hosting gives anonymous users the Admin role
-    (`compose/grafana/Dockerfile`), and Grafana 13.3.2 and 13.4.0 warn that anonymous access will
-    support only the viewer role.
+  - go-web-service's Grafana, for local development, gives anonymous users the Admin role
+    (`compose/grafana/Dockerfile`). The fix is a sign-in: Grafana is ending every anonymous role but
+    Viewer, Viewer can't use Explore, and `viewers_can_edit` is deprecated too.
   - webappgen's `inject service-app` anchors on go-web-sdk-template's exact tool versions
     (`internal/serviceapp/config.go`), so it refuses a service that has run `mise run upgrade`.
   - webappgen's starter `scripts/currency.sh`, which every written project gets, ignores a failed
     lookup of typescript-eslint's peer range or vite's rolldown range, each nested in another
     lookup.
-  - capstone-bunrei's check runs no shellcheck and no shell tests, though
-    `scripts/currency-dockerfile.sh` is new.
-  - capstone-mikoshi's currency skips `compose/bunrei/Dockerfile`'s `FROM` pin.
+  - capstone-bunrei's check runs no shellcheck and no shell tests, though it has
+    `scripts/currency-dockerfile.sh` of its own.
+- standards-lab · `roadmap/v1.harness.toml`, `layout-lint`: replace "Until the linked note's
+  question on second mise profiles is settled, the lint allows …" with: the lint allows a profile
+  that holds only tools and is named for its `MISE_ENV`, as agent-separation.md allows, and a
+  tool's `.state/` beside `.agent/state/`.
+- standards-lab · `roadmap/hosting-backlog.toml`, `summary`: add "Two small fixes wait for a session
+  in ai-hosting: `hosting gateway status` exits 1 without naming a missing Torii or Grafana
+  container; and mounting the Foundry key's directory, as the UI's password file's is, might remove
+  the Torii restart from `docs/gateway.md`'s "Replacing the Foundry key"."
+- standards-lab · `docs/ai-hosting.md`, "The host behaviours": "`docker network connect bridge
+  <container>` fixes a container already stranded" becomes "`docker network connect bridge
+  <container>` fixes a row already stranded, and `hosting gateway up` fixes Torii or Grafana".
+- standards-lab · `context/blobfs-composition.md`, "An exact total reads the whole directory":
+  "The window count that produces an exact total" becomes "The count that produces an exact
+  total"; blobfs v0.9.0 counts with sqlate v0.9.0's one-row count.
+- standards-lab · `context/sqlate-library-support.md`: cull "A cheaper counted page on
+  PostgreSQL"; sqlate v0.9.0 built it as the counted pattern itself, not an overlay.
+- standards-lab · `roadmap/capstone-graduation.toml`, `mikoshi-web-graduation`: add that Mikoshi's
+  `sl-call-decisions` gives way to web-components' (from spike-go-harness), which first gains the
+  calls a paused sub-agent waits on, the count across every agent, and the link to an agent still
+  waiting; that ends the two elements' tag clash, and Mikoshi's local `CodeLines` copy goes with it.
+- standards-lab · `roadmap/bunrei-backlog.toml`: drop the summary's last item, capstone-bunrei's
+  `upgrade` moving action and Dockerfile pins; its two currency scripts do.
+- standards-lab · `references.md`, capstone-mikoshi: add "Lineage: web-components e5c86d6
+  (v0.11.0), its `CodeLines`, copied to `web/src/components/code-lines.ts`."
+- architecture · `principles/agent-separation.md`, "Tasks and the agent profile", the paragraph on
+  `MISE_ENV=agent`: add "Under it, `mise config get` with no file reads `mise.agent.toml`, so a
+  script that reads a pin names the file: `mise config get -f mise.toml`."
+- architecture · `principles/rolling-currency.md`, "Which versions the principle covers", the
+  paragraph on indirect dependencies: add a second exception, that an indirect package in a lock
+  moves when a published advisory reaches it, to a release its dependents' ranges admit, though the
+  currency report doesn't name it. The architect agreed at libraries-l3's brief.
+- architecture · `standards/go-elemental/principles/release-and-ci.md`, "Releases": add "An update
+  that changes nothing a consumer builds, such as tooling, CI, or tests, tags no release. A
+  dependency bump or a fix is a patch, and before v1 a feature or a break is a minor."
+- architecture · `standards/go-elemental/principles/release-and-ci.md`, "Containers for tests and
+  development": "A test-only harness" becomes "A test-only stack", and "A harness's tasks"
+  becomes "A stack's tasks". Add that the tasks' group names what the stack runs, such as `blob:`
+  or `db:`.
+- architecture · `standards/go-elemental/principles/tests-and-docs.md`, "The unit tier:
+  black-box and hermetic": add "A test that shows nothing else happens runs inside a
+  `testing/synctest` bubble, never with an exported hook or a fixed sleep."
+- architecture · `standards/go-elemental/principles/tests-and-docs.md`, "Integration toolkits and
+  harness rules": add that "harness" there means a test harness a suite builds on a toolkit; an
+  agent harness is the other meaning, and prose qualifies the word where both could apply.
