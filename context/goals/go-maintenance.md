@@ -92,7 +92,7 @@ There is no Release line: ai-hosting has no tags, and no consumer builds against
 
 ## Progress
 
-slices 0/3 committed · standards — · spec — · editor —
+slices 1/3 committed · standards — · spec — · editor —
 
 ## Decisions
 
